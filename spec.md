@@ -1,11 +1,11 @@
 # Your App's Name
 
 ## Purpose
-One or two sentences: what the app does and who it is for.
+The app will provide directions to the nearest parking lots that correspond to the users parking pass
 
 ## Inputs
-Every value the user can enter or change, with units, reasonable ranges,
-and the control used to enter it (number box, slider, dropdown, button).
+User will enter in their parking pass type
+User will share their GPS location
 
 ## Calculations
 The equations, rules, or logic the app uses, written out. Define every variable and its units.
@@ -15,15 +15,12 @@ What the app shows: numbers (with units), tables, plots, diagrams,
 colors, animations.
 
 ## Look and feel
-How the app looks and is laid out, what it shows when it first opens,
-and how it works on a phone.
-
+When you first open up the app you should see the front page with the map of the BYU parking lots. Each lot should have its lot name a status bar green for empty a yellow for filling and a red for full, you should also see the input of where you want to go. This should look really nice and user friendly
 ## Validation
-At least one test case you have worked by hand: the exact inputs,
-and the outputs the app must produce.
+One of the validations is lot 56 at 250 E 800 N, Provo, UT 84604 it takes 12 min and is a half a mile to walk to the harold be lee librry at Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602
 
 ## Out of scope
-Things the app will NOT do, so the agent doesn't add them.
+Do not assume the user's walking speed; derive it in the Calculations section.
 
 ## Existing project notes
 **Users**
