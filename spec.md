@@ -24,3 +24,22 @@ and the outputs the app must produce.
 
 ## Out of scope
 Things the app will NOT do, so the agent doesn't add them.
+
+## Existing project notes
+**Users**
+- BYU Provo students and faculty
+- They know where they want to go and what type of parking permit they have
+- They don't know which parking lots they can park in and where they are
+- They don't know how long it will take to walk from the parking lot to their destination.
+
+**Screens**
+- The opening screen will have a map of the BYU campus and parking lots. It will ask for what type of permit the user has, and their end destination
+- The user will be able to drop a pin on the map where they want to go, and select which parking lot they would like to park in
+
+**Platform and structure**
+- The platform will be a webapp
+
+**Team workflow**
+- Kevin: created the Git Hub Repo
+- Kobe:
+- Pieter:
