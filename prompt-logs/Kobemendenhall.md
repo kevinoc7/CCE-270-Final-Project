@@ -25,3 +25,18 @@
 
 **Summary of response:** I reviewed the app design in the specification and identified ambiguities in destination entry, parking-availability data, walking-time calculations, user flow, and validation, with improvements suggested.
 **Files changed:** `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-01 14:41 (local time)
+**Prompt:**
+> 1. the user will give you there current location and desired place of travel. we want the website to rerouthe the user to google maps to get where they want to go
+> 2.see attatched file users should report how full the lot is as they arrive
+> 3.derive speed from the users location and their final destination use google maps walking mode to define how long it willl take for them to get to their destinaation
+> 4. not straight route again default to google maps walking mode
+> 5.have the app suggest lots if the use inputs a destination if not show all lots
+> 6. go for it without this info
+> 7.do your best we can figure it out later
+>
+> go ahead andmake the necesarry changes to the spec.md file do not start to code yet
+
+**Summary of response:** I updated the specification with current-location and destination inputs, Google Maps walking directions, destination-based lot suggestions, optional-destination behavior, user-submitted fullness reports, and validation cases. No application code was written.
+**Files changed:** `spec.md`, `prompt-logs/Kobemendenhall.md`
