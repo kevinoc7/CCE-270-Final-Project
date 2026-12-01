@@ -1,4 +1,4 @@
-# Your App's Name
+# HolySpot
 
 ## Purpose
 The app will provide directions to the nearest parking lots that correspond to the users parking pass
