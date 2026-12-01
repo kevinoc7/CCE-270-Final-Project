@@ -74,3 +74,10 @@
 
 **Summary of response:** I read the current specification and outlined a six-stage build plan with a test checklist for each stage, starting with a static mockup and avoiding implementation changes.
 **Files changed:** `prompt-logs/23pgoebel.md`
+
+## 2026-12-01 14:53 (local time)
+**Prompt:**
+> use the attached file as a reference for the available parking lots and their permit types. Include this document in a folder titled "sources" in the real project
+
+**Summary of response:** I added the attached parking PDF to the project's `sources` folder and updated the specification to reference its repository path.
+**Files changed:** `sources/byu parking.pdf`, `spec.md`, `prompt-logs/23pgoebel.md`

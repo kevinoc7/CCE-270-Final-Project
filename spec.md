@@ -17,7 +17,7 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 - Show all lots when no destination is provided; do not rank them by walking duration.
 
 ## Outputs
-- A campus map based on the supplied `campus-parking-map-pdf.pdf`, with lot numbers and permit categories.
+- A campus map based on the supplied `sources/byu parking.pdf`, with lot numbers and permit categories.
 - For a selected lot, show its latest fullness report and when it was submitted. Show "No report" when none exists; do not imply that a report guarantees current availability.
 - When a destination is provided, show Google Maps walking distance in miles, or feet for distances below 1/4 mile, and estimated walking time in minutes.
 - Distinguish permit categories, fullness reports, and recommended lots visually; include a text/icon legend so meaning does not depend on color alone.
