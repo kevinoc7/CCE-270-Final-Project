@@ -81,3 +81,21 @@
 
 **Summary of response:** I added the attached parking PDF to the project's `sources` folder and updated the specification to reference its repository path.
 **Files changed:** `sources/byu parking.pdf`, `spec.md`, `prompt-logs/23pgoebel.md`
+
+## 2026-12-01 14:59 (local time)
+**Prompt:**
+> Read this PDF and find which type of permits are allowed in each type of lot. Use this to calculate which lots are available to the user. Also reference this documents to find time constraints for each lot. Include this PDF in the "sources" file in the project.
+
+**Summary of response:** I extracted permit eligibility and time-restriction rules from the attached PDF, then used them with the campus map to prepare a testable staged plan. I added the parking-rules PDF to the project's sources and will wait for approval before creating the stages file.
+**Files changed:** `sources/parking rules.pdf`, `spec.md`, `prompt-logs/23pgoebel.md`
+
+## 2026-12-01 15:01 (local time)
+**Prompt:**
+> Do this command again using the two documents I attached.
+>
+> Read spec.md. Don't write any code. Suggest how to build this app in 4 to 6 stages, starting with a mockup of the page layout with no real calculations. Each stage should be small enough that I can test it before moving on. For each stage, tell me what I should check when it's done.
+>
+> Make a new file called "Stages" and record the recommended stages there after I approve them.
+
+**Summary of response:** I read the specification and both parking documents, used their permit and timing rules to tailor a stage-by-stage plan, and will not create the stages file until you approve it.
+**Files changed:** `sources/parking rules.pdf`, `spec.md`, `prompt-logs/23pgoebel.md`
