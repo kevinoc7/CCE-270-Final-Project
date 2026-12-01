@@ -1,11 +1,11 @@
 # Your App's Name
 
 ## Purpose
-One or two sentences: what the app does and who it is for.
+The app will provide directions to the nearest parking lots that correspond to the users parking pass
 
 ## Inputs
-Every value the user can enter or change, with units, reasonable ranges,
-and the control used to enter it (number box, slider, dropdown, button).
+User will enter in their parking pass type
+User will share their GPS location
 
 ## Calculations
 The equations, rules, or logic the app uses, written out. Define every variable and its units.
