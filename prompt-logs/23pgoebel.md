@@ -11,3 +11,17 @@
 
 **Summary of response:** I resolved the specification conflict by preserving the newer parking details and validation case together with the existing project notes, then continued the repository sync.
 **Files changed:** `spec.md`, `prompt-logs/23pgoebel.md`
+
+## 2026-12-01 14:24 (local time)
+**Prompt:**
+> pull the new spec.md
+
+**Summary of response:** I pulled from the remote, which was already up to date, and found newer uncommitted local edits in `spec.md`. I preserved those edits and asked whether to publish them or keep them local.
+**Files changed:** `prompt-logs/23pgoebel.md`
+
+## 2026-12-01 14:25 (local time)
+**Prompt:**
+> publish
+
+**Summary of response:** I treated this as confirmation to publish the local specification edits and included the prompt-log entry in the same commit.
+**Files changed:** `spec.md`, `prompt-logs/23pgoebel.md`
