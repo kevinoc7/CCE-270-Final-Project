@@ -14,6 +14,15 @@ const useLocation = document.querySelector("#use-location");
 const locationStatus = document.querySelector("#location-status");
 const dropPin = document.querySelector("#drop-pin");
 const destination = document.querySelector("#destination");
+const sourceData = window.HOLYSPOT_LOT_DATA;
+
+if (sourceData) {
+  const sourceBadge = document.querySelector(".map-toolbar .placeholder-badge");
+  if (sourceBadge) {
+    const counted = sourceData.lots.length;
+    sourceBadge.textContent = `Source-backed: ${counted} mapped records`;
+  }
+}
 
 function setFullness(fullness) {
   selectedFullness.className = `status-pill fullness-${fullness}`;

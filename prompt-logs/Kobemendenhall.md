@@ -55,6 +55,20 @@
 **Summary of response:** Completed Stage 1 as a responsive static mockup with the campus map source, permit and location/destination controls, sample lot cards and details, distinct permit/fullness/recommended indicators, and a sample fullness report control. HTTP serving and source-map checks passed; JavaScript syntax validation could not run because Node.js is unavailable.
 **Files changed:** `index.html`, `styles.css`, `script.js`, `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 13:09 (local time)
+**Prompt:**
+> okay do stage 2
+
+**Summary of response:** I am auditing the campus parking map and parking rules PDFs, then will build a source-backed lot and permit data table while flagging ambiguous or unmapped entries rather than guessing.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 13:09 (local time)
+**Prompt:**
+> okay do stage 2
+
+**Summary of response:** Completed Stage 2 by adding source-backed lot records for numbered lots, mapped and ambiguous area statuses, permit-to-area mappings, Lot 56 address data, and special-stall/privilege rules including CFSL, motorcycle, visitor, EV, X, and housing privileges. Structure and app integration checks passed.
+**Files changed:** `lot-data.js`, `index.html`, `script.js`, `prompt-logs/Kobemendenhall.md`
+
 ## 2026-12-01 14:43 (local time)
 **Prompt:**
 > commit and push changes
