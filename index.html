@@ -22,25 +22,25 @@
           <label for="permit">Permit type</label>
           <select id="permit" name="permit">
             <option value="">Select a permit</option>
-            <option value="A">A</option>
-            <option value="AA">AA</option>
-            <option value="G">G</option>
-            <option value="Y">Y</option>
-            <option value="B">B</option>
-            <option value="C">C</option>
-            <option value="D">D</option>
-            <option value="U">U</option>
-            <option value="V">V</option>
-            <option value="O">O</option>
-            <option value="PC">PC</option>
-            <option value="X">X</option>
-            <option value="YM">YM</option>
-            <option value="YV">YV</option>
-            <option value="EV">EV</option>
-            <option value="service">Service</option>
-            <option value="disability">Disability</option>
-            <option value="cfsl">CFSL</option>
-            <option value="motorcycle">Motorcycle</option>
+            <option value="A">A (faculty, staff, and administrators)</option>
+            <option value="AA">AA (Athletic Administration)</option>
+            <option value="G">G (graduate students)</option>
+            <option value="Y">Y (undergraduate students, except designated housing residents)</option>
+            <option value="B">B (Heritage Halls residents)</option>
+            <option value="C">C (Helaman Halls residents)</option>
+            <option value="D">D (Riviera residents)</option>
+            <option value="U">U (affiliated university personnel)</option>
+            <option value="V">V (visitors)</option>
+            <option value="O">O (authorized university and Church officials)</option>
+            <option value="PC">PC (President's Leadership Council members)</option>
+            <option value="X">X (current X pass holders)</option>
+            <option value="YM">YM (Wymount Terrace and Language Immersion residents)</option>
+            <option value="YV">YV (Wyview Park residents)</option>
+            <option value="EV">EV (BYU students or employees with registered electric vehicles)</option>
+            <option value="service">Service (authorized service workers)</option>
+            <option value="disability">Disability (drivers transporting a person with a valid placard or plate)</option>
+            <option value="cfsl">CFSL (CFSL permit holders)</option>
+            <option value="motorcycle">Motorcycle (registered BYU motorcycle permit holders)</option>
           </select>
 
           <label for="parking-date">Date and time</label>
@@ -86,7 +86,7 @@
             <label for="maps-api-key">Google Maps browser API key</label>
             <input id="maps-api-key" type="password" autocomplete="off" />
             <button id="enable-maps" type="button" class="secondary-button">Enable Google Maps</button>
-            <p class="helper">The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API and Directions service.</p>
+            <p class="helper">The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API, Directions service, and Geocoding API for selected-lot markers.</p>
           </details>
         </section>
 
@@ -107,18 +107,18 @@
       <section class="map-column" aria-labelledby="map-heading">
         <div class="map-toolbar">
           <h2 id="map-heading">Campus parking map</h2>
-          <span class="placeholder-badge">Source map preview</span>
+          <div class="map-toolbar-actions">
+            <span class="placeholder-badge">Source map preview</span>
+            <a href="sources/byu parking.pdf" target="_blank" rel="noopener noreferrer">Open source PDF</a>
+          </div>
         </div>
         <div class="campus-map">
           <div id="google-map" aria-label="Interactive BYU campus map" hidden></div>
-          <object
-            id="campus-map-pdf"
-            data="sources/byu parking.pdf"
-            type="application/pdf"
-            aria-label="BYU campus parking map"
-          >
-            <p>Campus map preview unavailable. <a href="sources/byu parking.pdf">Open the BYU parking map PDF</a>.</p>
-          </object>
+          <div id="map-artwork">
+            <img id="campus-map-image" src="sources/byu-parking-map.png" alt="BYU campus parking map showing numbered parking lots" />
+            <span id="map-highlight" hidden aria-live="polite"></span>
+          </div>
+          <p id="map-selection-status" class="map-selection-status" role="status">Select a lot to highlight its location on the campus map.</p>
         </div>
 
         <div class="lot-strip" aria-label="Permit-eligible parking lots" aria-live="polite">
@@ -181,6 +181,7 @@
 
     <script src="lot-data.js"></script>
     <script src="eligibility.js"></script>
+    <script src="daily-reports.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

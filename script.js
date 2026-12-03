@@ -9,6 +9,7 @@ const fullnessLabels = {
 const reportStorageKey = "holyspot-fullness-reports";
 const sourceData = window.HOLYSPOT_LOT_DATA;
 const eligibilityApi = window.HolySpotEligibility;
+const dailyReports = window.HolySpotDailyReports;
 const permitSelect = document.querySelector("#permit");
 const parkingDate = document.querySelector("#parking-date");
 const seasonSelect = document.querySelector("#season");
@@ -33,7 +34,9 @@ const dropPin = document.querySelector("#drop-pin");
 const mapsApiKey = document.querySelector("#maps-api-key");
 const enableMaps = document.querySelector("#enable-maps");
 const campusMap = document.querySelector("#google-map");
-const campusMapPdf = document.querySelector("#campus-map-pdf");
+const mapArtwork = document.querySelector("#map-artwork");
+const mapHighlight = document.querySelector("#map-highlight");
+const mapSelectionStatus = document.querySelector("#map-selection-status");
 const routeStatus = document.querySelector("#route-status");
 const lotDirections = document.querySelector("#lot-directions");
 const walkingDirections = document.querySelector("#walking-directions");
@@ -45,6 +48,9 @@ let routes = new Map();
 let directionsService = null;
 let directionsRenderer = null;
 let map = null;
+let geocoder = null;
+let selectedMapMarker = null;
+let mapMarkerRequest = 0;
 let pinDropEnabled = false;
 let routeRequestId = 0;
 
@@ -63,7 +69,7 @@ function loadReports() {
       throw new Error("Saved fullness reports have an invalid format.");
     }
 
-    return Object.fromEntries(
+    const validReports = Object.fromEntries(
       Object.entries(parsed).filter(([, report]) =>
         report &&
         Object.prototype.hasOwnProperty.call(fullnessLabels, report.status) &&
@@ -71,6 +77,15 @@ function loadReports() {
         !Number.isNaN(Date.parse(report.submittedAt))
       ),
     );
+    const currentReports = dailyReports.keepCurrentDayReports(validReports);
+    if (Object.keys(currentReports).length !== Object.keys(validReports).length) {
+      if (Object.keys(currentReports).length) {
+        window.localStorage.setItem(reportStorageKey, JSON.stringify(currentReports));
+      } else {
+        window.localStorage.removeItem(reportStorageKey);
+      }
+    }
+    return currentReports;
   } catch (error) {
     reportStatus.textContent = `Unable to load saved reports: ${error.message}`;
     return {};
@@ -233,6 +248,7 @@ function renderSelectedLot() {
     setAnchor(lotDirections, null);
     setAnchor(walkingDirections, null);
     if (directionsRenderer) directionsRenderer.set("directions", null);
+    updateMapHighlight(null);
     return;
   }
 
@@ -246,6 +262,7 @@ function renderSelectedLot() {
   selectedFullness.className = `status-pill${report ? ` fullness-${report.status}` : ""}`;
   selectedFullness.textContent = fullnessText(report);
   updateDirectionsLinks();
+  updateMapHighlight(selectedLot);
 
   if (directionsRenderer) {
     directionsRenderer.setDirections(route && !route.error ? route.directions : null);
@@ -257,6 +274,52 @@ function selectLot(lot) {
   renderSelectedLot();
   renderLotCards();
   lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
+}
+
+function updateMapHighlight(lot) {
+  if (!lot) {
+    mapHighlight.hidden = true;
+    mapSelectionStatus.textContent = "Select a lot to highlight its location on the campus map.";
+    mapMarkerRequest += 1;
+    if (selectedMapMarker) selectedMapMarker.setMap(null);
+    selectedMapMarker = null;
+    return;
+  }
+
+  const position = sourceData.mapLocations[String(lot.number)];
+  if (position) {
+    mapHighlight.hidden = false;
+    mapHighlight.textContent = `Lot ${getLotLabel(lot)}`;
+    mapHighlight.style.left = `${position.x}%`;
+    mapHighlight.style.top = `${position.y}%`;
+    mapSelectionStatus.textContent = `Selected: Lot ${getLotLabel(lot)}. Highlighted on the source campus map.`;
+    const mapViewport = mapArtwork.parentElement;
+    const markerTop = (mapArtwork.offsetHeight * position.y) / 100;
+    const markerInView = markerTop - mapViewport.scrollTop;
+    if (markerInView < 0 || markerInView > mapViewport.clientHeight) {
+      mapViewport.scrollTop = Math.max(0, markerTop - mapViewport.clientHeight / 2);
+    }
+  } else {
+    mapHighlight.hidden = true;
+    mapSelectionStatus.textContent = `Lot ${getLotLabel(lot)} has no separate numbered location on the source map.`;
+  }
+
+  if (map && geocoder) {
+    const requestId = ++mapMarkerRequest;
+    geocoder.geocode({ address: getLotOrigin(lot) }, (results, status) => {
+      if (requestId !== mapMarkerRequest || selectedLot?.number !== lot.number) return;
+      if (status !== "OK" || !results?.[0]?.geometry?.location) {
+        mapSelectionStatus.textContent += " Google Maps could not locate this lot.";
+        return;
+      }
+      if (!selectedMapMarker) {
+        selectedMapMarker = new window.google.maps.Marker({ map, title: `Lot ${getLotLabel(lot)}` });
+      }
+      selectedMapMarker.setPosition(results[0].geometry.location);
+      selectedMapMarker.setTitle(`Lot ${getLotLabel(lot)}`);
+      map.panTo(results[0].geometry.location);
+    });
+  }
 }
 
 function mapsReady() {
@@ -406,9 +469,11 @@ function initializeGoogleMaps() {
     mapTypeControl: false,
     streetViewControl: false,
   });
+  geocoder = new mapsApi.Geocoder();
   directionsRenderer.setMap(map);
   campusMap.hidden = false;
-  campusMapPdf.hidden = true;
+  mapArtwork.hidden = true;
+  if (selectedLot) updateMapHighlight(selectedLot);
   map.addListener("click", (event) => {
     if (!pinDropEnabled || !event.latLng) return;
     const point = event.latLng.toUrlValue(6);
@@ -473,6 +538,7 @@ function saveReport() {
     [String(selectedLot.number)]: {
       status: checked.value,
       submittedAt: new Date().toISOString(),
+      reportDate: dailyReports.localDateKey(new Date()),
     },
   };
   try {
@@ -528,5 +594,26 @@ dropPin.addEventListener("click", () => {
 
 if (sourceData) {
   const sourceBadge = document.querySelector(".map-toolbar .placeholder-badge");
-  sourceBadge.textContent = `Source-backed: ${sourceData.lots.length} mapped records`;
+  sourceBadge.textContent = "Lot locations from source map";
 }
+
+function resetReportsAtMidnight() {
+  reports = {};
+  try {
+    window.localStorage.removeItem(reportStorageKey);
+    reportStatus.textContent = "Daily fullness reports cleared at 12:00 AM local time. Lots show “No report” until updated.";
+  } catch (error) {
+    reportStatus.textContent = `Reports expired at midnight but could not be cleared from this browser: ${error.message}`;
+  }
+  renderLotCards();
+  renderSelectedLot();
+  window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
+}
+
+window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
+window.addEventListener("storage", (event) => {
+  if (event.key !== reportStorageKey) return;
+  reports = loadReports();
+  renderLotCards();
+  renderSelectedLot();
+});

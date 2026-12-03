@@ -106,6 +106,26 @@
 **Summary of response:** The repository was already up to date and had no pending project changes. I recorded this request in the prompt log and am publishing that log entry.
 **Files changed:** `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 13:34 (local time)
+**Prompt:**
+> we need to make a few adjustments
+> 1. The permit type is confusing next to the permit type please add in parenthasis the person who can use this permit type
+> 2. when somebody selects a lot, the lot should highlight on the map.
+> 3. All parking lots should default as empty until it is updated by sombody. and should reset every day at 12:00am
+
+**Summary of response:** I’m clarifying permit selector labels, adding a selected-lot location highlight to the campus map, and making user-submitted fullness reports default to “No report” and expire at local midnight.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 13:40 (local time)
+**Prompt:**
+> we need to make a few adjustments
+> 1. The permit type is confusing next to the permit type please add in parenthasis the person who can use this permit type
+> 2. when somebody selects a lot, the lot should highlight on the map.
+> 3. All parking lots should default as empty until it is updated by sombody. and should reset every day at 12:00am
+
+**Summary of response:** Added permit-holder explanations to every permit option, a selected-lot marker positioned from the campus map source, and daily fullness-report expiration at 12:00 AM local time. Reports remain “No report” until submitted; browser tests verified same-day persistence and stale-report removal. Unmapped lots are marked ambiguous and excluded rather than assigned guessed locations.
+**Files changed:** `index.html`, `styles.css`, `script.js`, `daily-reports.js`, `lot-data.js`, `sources/byu-parking-map.png`, `prompt-logs/Kobemendenhall.md`
+
 ## 2026-12-01 14:43 (local time)
 **Prompt:**
 > commit and push changes
