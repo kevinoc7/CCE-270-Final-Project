@@ -353,7 +353,21 @@ body {
 }
 
 .lot-map-pin span {
+  display: block;
+  line-height: 1;
   transform: rotate(45deg);
+  white-space: nowrap;
+}
+
+.lot-map-pin.with-walk-time {
+  width: 3.4rem;
+  height: 2.45rem;
+  border-radius: 0.65rem 0.65rem 0.65rem 0;
+  font-size: 0.48rem;
+}
+
+.lot-map-pin.with-walk-time .lot-pin-time {
+  font-size: 0.43rem;
 }
 
 .lot-map-pin[data-status="lots"] {

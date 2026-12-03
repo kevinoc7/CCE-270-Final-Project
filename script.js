@@ -398,37 +398,76 @@ function getLotAvailability(report) {
   return report ? `Reported ${fullnessLabels[report.status]}` : "No report; availability unknown";
 }
 
+function getRouteMode() {
+  if (destination.value.trim()) return "destination";
+  if (currentLocation.value.trim()) return "current-location";
+  return null;
+}
+
+function getAvailableLots(lots) {
+  return lots.filter((lot) => getReport(lot)?.status !== "full");
+}
+
 function renderLotMapPins() {
-  const unlocatedLots = [];
   lotMapPins.replaceChildren();
   if (!reportsAvailable) {
     lotPinStatus.textContent = "Lot pins are hidden until shared fullness reports are available.";
     return;
   }
 
-  sourceData.lots.forEach((lot) => {
+  const lotCandidates = permitSelect.value ? eligibleLots : sourceData.lots;
+  const availableLots = getAvailableLots(lotCandidates);
+  const unlocatedLots = availableLots.filter(
+    (lot) => !sourceData.mapLocations[String(lot.number)],
+  );
+  const mappedLots = availableLots.filter(
+    (lot) => sourceData.mapLocations[String(lot.number)],
+  );
+  const routeMode = getRouteMode();
+  const successfulRoutes = routeMode && mapsReady()
+    ? mappedLots.filter((lot) => {
+        const route = routes.get(lot.number);
+        return route && !route.error;
+      })
+    : [];
+  const showWalkingTimes = successfulRoutes.length > 0;
+  const pinLots = showWalkingTimes
+    ? successfulRoutes
+        .sort((first, second) =>
+          routes.get(first.number).durationSeconds - routes.get(second.number).durationSeconds,
+        )
+        .slice(0, 3)
+    : availableLots;
+
+  pinLots.forEach((lot) => {
     const report = getReport(lot);
-    if (report?.status === "full") return;
 
     const position = sourceData.mapLocations[String(lot.number)];
-    if (!position) {
-      unlocatedLots.push(lot);
-      return;
-    }
-
     const pin = document.createElement("button");
     const availability = getLotAvailability(report);
+    const route = routes.get(lot.number);
+    const walkingTimeLabel = showWalkingTimes && route && !route.error
+      ? formatDuration(route.durationSeconds)
+      : null;
     pin.type = "button";
-    pin.className = "lot-map-pin";
+    pin.className = `lot-map-pin${walkingTimeLabel ? " with-walk-time" : ""}`;
+    pin.dataset.lot = String(lot.number);
     pin.dataset.status = report?.status || "no-report";
     pin.style.left = `${position.x}%`;
     pin.style.top = `${position.y}%`;
-    pin.title = `Lot ${getLotLabel(lot)}. ${getLotType(lot)}. Permits: ${getRequiredPermits(lot)}. ${availability}.`;
+    pin.title = `Lot ${getLotLabel(lot)}. ${getLotType(lot)}. Permits: ${getRequiredPermits(lot)}. ${availability}.${walkingTimeLabel ? ` Walking time: ${walkingTimeLabel}.` : ""}`;
     pin.setAttribute("aria-label", pin.title);
 
     const label = document.createElement("span");
-    label.textContent = String(lot.number);
+    label.className = "lot-pin-label";
+    label.textContent = walkingTimeLabel ? `Lot ${getLotLabel(lot)}` : String(lot.number);
     pin.appendChild(label);
+    if (walkingTimeLabel) {
+      const time = document.createElement("span");
+      time.className = "lot-pin-time";
+      time.textContent = walkingTimeLabel;
+      pin.appendChild(time);
+    }
     pin.addEventListener("click", (event) => {
       event.stopPropagation();
       selectLot(lot);
@@ -436,13 +475,16 @@ function renderLotMapPins() {
     lotMapPins.appendChild(pin);
   });
 
-  lotPinStatus.textContent = `Showing ${lotMapPins.childElementCount} lot pins across all permit types; lots reported Full are hidden. ${unlocatedLots.length ? `${unlocatedLots.length} non-Full lots lack a mapped position. ` : ""}No report means availability is unknown.`;
+  const pinSummary = showWalkingTimes
+    ? `Showing the ${lotMapPins.childElementCount} closest available lots by walking time.`
+    : `Showing all ${lotMapPins.childElementCount} available lots without a walking-time ranking.`;
+  lotPinStatus.textContent = `${pinSummary} ${unlocatedLots.length ? `${unlocatedLots.length} available lots lack a mapped position. ` : ""}No report means availability is unknown.`;
 }
 
 function renderLotCards() {
-  const destinationEntered = Boolean(destination.value.trim());
-  const shouldRank = destinationEntered && mapsReady() && routes.size > 0;
-  const lots = [...eligibleLots];
+  const routeMode = getRouteMode();
+  const shouldRank = Boolean(routeMode && mapsReady() && routes.size > 0);
+  const lots = [...getAvailableLots(eligibleLots)];
   if (shouldRank) {
     lots.sort((first, second) => {
       const firstRoute = routes.get(first.number);
@@ -458,7 +500,7 @@ function renderLotCards() {
     const empty = document.createElement("p");
     empty.className = "empty-state";
     empty.textContent = permitSelect.value
-      ? "No source-backed lots match this permit and time."
+      ? "No available lots match this permit and time."
       : "Choose a permit and select “Check eligible lots” to see matching parking.";
     lotStrip.appendChild(empty);
     return;
@@ -500,9 +542,9 @@ function renderLotCards() {
       summary.textContent = "Recommended: shortest Google Maps walking distance";
     } else if (route && !route.error) {
       summary.textContent = `${formatDistance(route.distanceMeters)} · ${formatDuration(route.durationSeconds)} walk`;
-    } else if (destinationEntered && route?.error) {
+    } else if (routeMode && route?.error) {
       summary.textContent = "Google Maps route unavailable";
-    } else if (destinationEntered && mapsReady()) {
+    } else if (routeMode && mapsReady()) {
       summary.textContent = "Finding Google Maps walking route…";
     } else {
       summary.textContent = lot.special.length ? lot.special.join(", ") : "Permit eligible";
@@ -584,7 +626,12 @@ function selectLot(lot, locationField = null) {
   }
   renderSelectedLot();
   renderLotCards();
-  if (locationField === destination) routeEligibleLots();
+  if (
+    locationField === destination ||
+    (locationField === currentLocation && !destination.value.trim())
+  ) {
+    routeEligibleLots();
+  }
   lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
 }
 
@@ -704,6 +751,7 @@ function setCurrentLot() {
   }
   selectLot(lot);
   updateDirectionsLinks();
+  if (eligibleLots.length && !destination.value.trim()) routeEligibleLots();
 
   if (map && geocoder) {
     geocoder.geocode({ address: getLotOrigin(lot) }, (results, status) => {
@@ -734,6 +782,7 @@ function clearEligibility(message) {
   updateRouteStatus("Select a valid permit and date to see lot suggestions.");
   renderLotCards();
   renderSelectedLot();
+  renderLotMapPins();
 }
 
 async function renderEligibility() {
@@ -767,15 +816,16 @@ async function renderEligibility() {
     `${result.eligible.length} eligible lot${result.eligible.length === 1 ? "" : "s"} for ${permit}. Ambiguous lots and sign-controlled stalls are excluded.`;
   renderLotCards();
   renderSelectedLot();
+  renderLotMapPins();
   routeEligibleLots();
 }
 
-function getWalkingRoute(lot, destinationLocation) {
+function getWalkingRoute(origin, destinationLocation) {
   return new Promise((resolve) => {
     try {
       directionsService.route(
         {
-          origin: getLotOrigin(lot),
+          origin,
           destination: destinationLocation,
           travelMode: window.google.maps.TravelMode.WALKING,
         },
@@ -811,54 +861,76 @@ function getWalkingRoute(lot, destinationLocation) {
 
 async function routeEligibleLots() {
   const destinationValue = destination.value.trim();
+  const currentLocationValue = currentLocation.value.trim();
+  const routeMode = getRouteMode();
   const requestId = ++routeRequestId;
   routes = new Map();
   resolvedDestination = null;
   updateDirectionsLinks();
   if (directionsRenderer) directionsRenderer.set("directions", null);
 
-  if (!destinationValue) {
-    updateRouteStatus("No destination entered. Showing all eligible lots without a distance ranking.");
+  if (!routeMode) {
+    updateRouteStatus("No destination or current location entered. Showing all eligible lots without a walking-time ranking.");
     renderLotCards();
     renderSelectedLot();
+    renderLotMapPins();
     return;
   }
-  if (!eligibleLots.length) {
+  const availableLots = getAvailableLots(eligibleLots);
+  if (!availableLots.length) {
     updateRouteStatus("No eligible lots are available to route.");
+    renderLotCards();
+    renderLotMapPins();
     return;
   }
   if (!mapsReady()) {
     updateRouteStatus("Open directions to your destination in Google Maps without an API key, or select a lot for lot-specific directions. Add a browser API key for walking estimates and route ranking inside this app.");
     renderLotCards();
     renderSelectedLot();
+    renderLotMapPins();
     return;
   }
 
-  updateRouteStatus("Resolving destination and requesting Google Maps walking directions…");
+  updateRouteStatus(
+    routeMode === "destination"
+      ? "Resolving destination and requesting Google Maps walking directions…"
+      : "Requesting Google Maps walking directions from your current location…",
+  );
   renderLotCards();
-  let destinationResult;
-  try {
-    destinationResult = await resolveDestination(destinationValue);
-  } catch (error) {
-    if (requestId !== routeRequestId) return;
-    const message = error instanceof Error
-      ? error.message
-      : "Google Maps could not resolve this destination.";
-    routes = new Map(eligibleLots.map((lot) => [lot.number, { error: message }]));
-    renderLotCards();
-    renderSelectedLot();
-    updateRouteStatus(message);
-    return;
+  renderLotMapPins();
+  let destinationLocation = currentLocationValue;
+  if (routeMode === "destination") {
+    try {
+      const destinationResult = await resolveDestination(destinationValue);
+      if (requestId !== routeRequestId) return;
+      destinationLocation = destinationResult.location;
+      resolvedDestination = {
+        query: destinationValue,
+        urlValue: destinationResult.urlValue,
+      };
+      updateDirectionsLinks();
+    } catch (error) {
+      if (requestId !== routeRequestId) return;
+      const message = error instanceof Error
+        ? error.message
+        : "Google Maps could not resolve this destination.";
+      routes = new Map(availableLots.map((lot) => [lot.number, { error: message }]));
+      renderLotCards();
+      renderSelectedLot();
+      renderLotMapPins();
+      updateRouteStatus(message);
+      return;
+    }
   }
-  if (requestId !== routeRequestId) return;
 
-  resolvedDestination = {
-    query: destinationValue,
-    urlValue: destinationResult.urlValue,
-  };
-  updateDirectionsLinks();
   const results = await Promise.all(
-    eligibleLots.map(async (lot) => [lot.number, await getWalkingRoute(lot, destinationResult.location)]),
+    availableLots.map(async (lot) => [
+      lot.number,
+      await getWalkingRoute(
+        routeMode === "destination" ? getLotOrigin(lot) : currentLocationValue,
+        routeMode === "destination" ? destinationLocation : getLotOrigin(lot),
+      ),
+    ]),
   );
   if (requestId !== routeRequestId) return;
 
@@ -866,16 +938,17 @@ async function routeEligibleLots() {
   const foundRoutes = [...routes.values()].filter((route) => !route.error).length;
   renderLotCards();
   renderSelectedLot();
+  renderLotMapPins();
   if (!foundRoutes) {
     updateRouteStatus(
-      "Google Maps could not find a walking route for these lots and destination. No distance or time was estimated.",
+      "Google Maps could not find a walking route for these lots and location. No distance or time was estimated.",
     );
     return;
   }
 
-  const routeMessage = foundRoutes === eligibleLots.length
-    ? `Google Maps walking routes are ready for all ${eligibleLots.length} eligible lots. Select a lot to view its route and open directions.`
-    : `Google Maps walking routes are ready for ${foundRoutes} of ${eligibleLots.length} eligible lots. Select a lot to view its route; other lots have no walking-time estimate.`;
+  const routeMessage = foundRoutes === availableLots.length
+    ? `Google Maps walking routes are ready for all ${availableLots.length} available lots. The three shortest walking times are pinned on the map.`
+    : `Google Maps walking routes are ready for ${foundRoutes} of ${availableLots.length} available lots. The closest lots with routes are pinned; other lots have no walking-time estimate.`;
   updateRouteStatus(routeMessage);
 }
 
@@ -918,6 +991,7 @@ function initializeGoogleMaps() {
       locationStatus.textContent = "Current-location pin set. Use Directions to lot to open Google Maps.";
       setGoogleMapMarker("current", event.latLng, "Your current location");
       updateDirectionsLinks();
+      if (eligibleLots.length && !destination.value.trim()) routeEligibleLots();
       return;
     }
 
@@ -929,7 +1003,9 @@ function initializeGoogleMaps() {
   });
 
   destinationStatus.textContent = "Google Maps is ready. Choose a location-pin control, then click the map to place it.";
-  if (destination.value.trim() && eligibleLots.length) routeEligibleLots();
+  if ((destination.value.trim() || currentLocation.value.trim()) && eligibleLots.length) {
+    routeEligibleLots();
+  }
 }
 
 function enableGoogleMaps() {
@@ -1023,7 +1099,14 @@ showGoogleMapButton.addEventListener("click", () => setMapView("google"));
 dropCurrentPin.addEventListener("click", () => beginPinDrop("current"));
 currentLotButton.addEventListener("click", setCurrentLot);
 dropPin.addEventListener("click", () => beginPinDrop("destination"));
-destination.addEventListener("input", updateDirectionsLinks);
+destination.addEventListener("input", () => {
+  routeRequestId += 1;
+  routes = new Map();
+  renderLotCards();
+  renderSelectedLot();
+  renderLotMapPins();
+  updateDirectionsLinks();
+});
 destination.addEventListener("change", () => {
   if (destinationMarker) {
     destinationMarker.setMap(null);
@@ -1039,6 +1122,16 @@ currentLocation.addEventListener("input", () => {
   }
   currentLotInput.value = "";
   updateDirectionsLinks();
+  if (!destination.value.trim()) {
+    routeRequestId += 1;
+    routes = new Map();
+    renderLotCards();
+    renderSelectedLot();
+    renderLotMapPins();
+  }
+});
+currentLocation.addEventListener("change", () => {
+  if (!destination.value.trim() && eligibleLots.length) routeEligibleLots();
 });
 
 useLocation.addEventListener("click", () => {
@@ -1059,6 +1152,7 @@ useLocation.addEventListener("click", () => {
         lng: position.coords.longitude,
       }, "Your current location");
       updateDirectionsLinks();
+      if (eligibleLots.length && !destination.value.trim()) routeEligibleLots();
     },
     (error) => {
       locationStatus.textContent = `Unable to get your location: ${error.message} Enter an address instead.`;
