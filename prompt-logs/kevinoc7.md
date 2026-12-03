@@ -231,3 +231,10 @@
 
 **Summary of response:** Confirmed the selected ranking is shortest Google Maps walking distance. The browser test preserved source order without a destination and ranked synthetic routes by distance rather than duration; live Google Maps ranking remains unavailable until a browser API key is enabled.
 **Files changed:** `script.js`, `spec.md`, `Stages.md`, `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:38 (local time)
+**Prompt:**
+> what is the google maps browser API key
+
+**Summary of response:** Explained that the Google Maps browser API key is a Google Cloud credential, separate from the Supabase key, and outlined creating and restricting one before entering it in the app's Google Maps setup.
+**Files changed:** `prompt-logs/kevinoc7.md`
