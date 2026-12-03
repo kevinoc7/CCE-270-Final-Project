@@ -210,3 +210,10 @@
 
 **Summary of response:** I pulled the latest changes and found no pending app changes; the Supabase project configuration was already committed and pushed. I logged this request and pushed the prompt-log update.
 **Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:32 (local time)
+**Prompt:**
+> when users check for eligible lots can you have it sort the lots based on the closest lots to their intended destination
+
+**Summary of response:** I found the app sorts by Google Maps walking duration only when a destination and Google Maps browser API key are available; without a key, it cannot route or rank. Because “closest” could mean shortest distance rather than fastest walking time, I asked which ranking the user wants.
+**Files changed:** `prompt-logs/kevinoc7.md`
