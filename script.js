@@ -211,10 +211,10 @@ function setAnchor(anchor, url) {
 }
 
 function mapsDirectionsUrl(origin, destinationValue, travelMode) {
-  if (!origin || !destinationValue) return null;
+  if (!destinationValue) return null;
   const url = new URL("https://www.google.com/maps/dir/");
   url.searchParams.set("api", "1");
-  url.searchParams.set("origin", origin);
+  if (origin) url.searchParams.set("origin", origin);
   url.searchParams.set("destination", destinationValue);
   if (travelMode) url.searchParams.set("travelmode", travelMode);
   return url.toString();
@@ -590,7 +590,7 @@ async function routeEligibleLots() {
     return;
   }
   if (!mapsReady()) {
-    updateRouteStatus("Google Maps is not enabled. Add a browser API key in Google Maps setup to request walking routes.");
+    updateRouteStatus("Select a lot to open directions in Google Maps without an API key. Add a browser API key only for walking estimates and route ranking inside this app.");
     renderLotCards();
     renderSelectedLot();
     return;

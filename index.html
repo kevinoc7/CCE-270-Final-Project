@@ -71,7 +71,7 @@
               <span aria-hidden="true">◎</span>
             </button>
           </div>
-          <p id="location-status" class="helper" role="status">Enter an address or share your location for directions to a selected lot.</p>
+          <p id="location-status" class="helper" role="status">Enter an address or share your location for directions to a selected lot. If left blank, Google Maps can use your device location.</p>
 
           <label for="destination">Destination (optional)</label>
           <div class="input-row">
@@ -80,13 +80,13 @@
               <span aria-hidden="true">◆</span>
             </button>
           </div>
-          <p id="destination-status" class="helper" role="status">Destination is optional. Routes use Google Maps walking directions.</p>
+          <p id="destination-status" class="helper" role="status">Destination is optional. Open walking directions in Google Maps without an API key.</p>
           <details class="maps-settings">
             <summary>Google Maps setup</summary>
             <label for="maps-api-key">Google Maps browser API key</label>
             <input id="maps-api-key" type="password" autocomplete="off" />
             <button id="enable-maps" type="button" class="secondary-button">Enable Google Maps</button>
-            <p class="helper">The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API, Directions service, and Geocoding API for selected-lot markers.</p>
+            <p class="helper">A key is only needed for walking estimates, route ranking, and map pins inside this app. Directions links work without one. The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API, Directions service, and Geocoding API for selected-lot markers.</p>
           </details>
         </section>
 
