@@ -70,8 +70,16 @@
             <button id="use-location" class="icon-button" type="button" aria-label="Use my current location">
               <span aria-hidden="true">◎</span>
             </button>
+            <button id="drop-current-pin" class="secondary-button" type="button" aria-label="Drop a current-location pin">Drop pin</button>
           </div>
-          <p id="location-status" class="helper" role="status">Enter an address or share your location for directions to a selected lot.</p>
+          <p id="location-status" class="helper" role="status">Enter an address, share your location, or enable Google Maps to drop a current-location pin.</p>
+
+          <label for="current-lot">Or enter the lot you are at</label>
+          <div class="input-row">
+            <input id="current-lot" type="text" placeholder="Lot number, such as 56 or 45BCD" />
+            <button id="set-current-lot" class="secondary-button" type="button">Use lot</button>
+          </div>
+          <p id="current-lot-status" class="helper" role="status">You can enter a lot number instead of an address.</p>
 
           <label for="destination">Destination (optional)</label>
           <div class="input-row">
@@ -99,6 +107,8 @@
             <div><span class="fullness-swatch some" aria-hidden="true"></span><span><strong>●</strong> Some spaces</span></div>
             <div><span class="fullness-swatch nearly" aria-hidden="true"></span><span><strong>●</strong> Nearly full</span></div>
             <div><span class="fullness-swatch full" aria-hidden="true"></span><span><strong>●</strong> Full</span></div>
+            <div><span class="fullness-swatch no-report" aria-hidden="true"></span><span><strong>●</strong> No report; availability unknown</span></div>
+            <div><span class="lot-pin-legend" aria-hidden="true"></span><span>Lot pin: any permit; Full reports hidden</span></div>
             <div><span class="recommended-swatch" aria-hidden="true"></span><span><strong>Double outline</strong> Recommended lot</span></div>
           </div>
         </section>
@@ -108,7 +118,11 @@
         <div class="map-toolbar">
           <h2 id="map-heading">Campus parking map</h2>
           <div class="map-toolbar-actions">
-            <span class="placeholder-badge">Source map preview</span>
+            <div class="map-view-controls" role="group" aria-label="Map view">
+              <button id="show-lot-map" class="map-view-button" type="button" aria-pressed="true">Lot availability</button>
+              <button id="show-google-map" class="map-view-button" type="button" aria-pressed="false" hidden>Google Maps</button>
+            </div>
+            <span class="placeholder-badge">Lot availability</span>
             <a href="sources/byu parking.pdf" target="_blank" rel="noopener noreferrer">Open source PDF</a>
           </div>
         </div>
@@ -116,8 +130,10 @@
           <div id="google-map" aria-label="Interactive BYU campus map" hidden></div>
           <div id="map-artwork">
             <img id="campus-map-image" src="sources/byu-parking-map.png" alt="BYU campus parking map showing numbered parking lots" />
+            <div id="lot-map-pins" aria-label="Lots not reported Full"></div>
             <span id="map-highlight" hidden aria-live="polite"></span>
           </div>
+          <p id="lot-pin-status" class="lot-pin-status" role="status"></p>
           <p id="map-selection-status" class="map-selection-status" role="status">Select a lot to highlight its location on the campus map.</p>
         </div>
 
@@ -141,6 +157,14 @@
             <dd id="permit-detail">Not calculated</dd>
           </div>
           <div>
+            <dt>Lot type</dt>
+            <dd id="lot-type-detail">Not selected</dd>
+          </div>
+          <div>
+            <dt>Permit privileges</dt>
+            <dd id="required-permits-detail">Not selected</dd>
+          </div>
+          <div>
             <dt>Walking distance</dt>
             <dd id="walking-distance">Not available</dd>
           </div>
@@ -153,6 +177,7 @@
             <dd id="report-detail">No report</dd>
           </div>
         </dl>
+        <p class="helper">Permit privileges reflect mapped areas. Time restrictions and posted stall signs may further limit parking.</p>
 
         <div id="route-status" class="placeholder-notice" role="status">
           <strong>Directions</strong>

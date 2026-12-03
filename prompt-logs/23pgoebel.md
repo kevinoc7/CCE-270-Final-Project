@@ -143,3 +143,17 @@
 
 **Summary of response:** I pulled the latest repository and reviewed the map, lot coordinates, and fullness-report flow. I asked how lots without a fullness report should be treated when displaying availability pins before implementing the feature.
 **Files changed:** `prompt-logs/23pgoebel.md`
+
+## 2026-12-03 14:00 (local time)
+**Prompt:**
+> all_except_full
+
+**Summary of response:** I implemented the agreed policy: show every lot except those with a latest Full report, and label lots with no report as unknown. I added lot details and current-location/destination pin controls, then checked the feature in the browser.
+**Files changed:** `index.html`, `script.js`, `styles.css`, `spec.md`, `prompt-logs/23pgoebel.md`
+
+## 2026-12-03 14:03 (local time)
+**Prompt:**
+> combine
+
+**Summary of response:** I preserved both the map-pin and location feature and the incoming “Last reported” timestamp on eligible-lot cards, then validated the combined changes.
+**Files changed:** `index.html`, `script.js`, `styles.css`, `spec.md`, `prompt-logs/23pgoebel.md`

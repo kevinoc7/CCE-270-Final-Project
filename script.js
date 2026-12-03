@@ -19,6 +19,8 @@ const eligibilityStatus = document.querySelector("#eligibility-status");
 const lotStrip = document.querySelector(".lot-strip");
 const detailsHeading = document.querySelector("#details-heading");
 const permitDetail = document.querySelector("#permit-detail");
+const lotTypeDetail = document.querySelector("#lot-type-detail");
+const requiredPermitsDetail = document.querySelector("#required-permits-detail");
 const walkingDistance = document.querySelector("#walking-distance");
 const walkingTime = document.querySelector("#walking-time");
 const selectedFullness = document.querySelector("#selected-fullness");
@@ -27,7 +29,11 @@ const reportStatus = document.querySelector("#report-status");
 const submitReport = document.querySelector("#submit-report");
 const currentLocation = document.querySelector("#current-location");
 const useLocation = document.querySelector("#use-location");
+const dropCurrentPin = document.querySelector("#drop-current-pin");
 const locationStatus = document.querySelector("#location-status");
+const currentLotInput = document.querySelector("#current-lot");
+const currentLotButton = document.querySelector("#set-current-lot");
+const currentLotStatus = document.querySelector("#current-lot-status");
 const destination = document.querySelector("#destination");
 const destinationStatus = document.querySelector("#destination-status");
 const dropPin = document.querySelector("#drop-pin");
@@ -35,8 +41,12 @@ const mapsApiKey = document.querySelector("#maps-api-key");
 const enableMaps = document.querySelector("#enable-maps");
 const campusMap = document.querySelector("#google-map");
 const mapArtwork = document.querySelector("#map-artwork");
+const lotMapPins = document.querySelector("#lot-map-pins");
+const lotPinStatus = document.querySelector("#lot-pin-status");
 const mapHighlight = document.querySelector("#map-highlight");
 const mapSelectionStatus = document.querySelector("#map-selection-status");
+const showLotMapButton = document.querySelector("#show-lot-map");
+const showGoogleMapButton = document.querySelector("#show-google-map");
 const routeStatus = document.querySelector("#route-status");
 const lotDirections = document.querySelector("#lot-directions");
 const walkingDirections = document.querySelector("#walking-directions");
@@ -50,8 +60,10 @@ let directionsRenderer = null;
 let map = null;
 let geocoder = null;
 let selectedMapMarker = null;
+let currentLocationMarker = null;
+let destinationMarker = null;
 let mapMarkerRequest = 0;
-let pinDropEnabled = false;
+let pinDropMode = null;
 let routeRequestId = 0;
 
 if (parkingDate) {
@@ -167,6 +179,108 @@ function fullnessText(report) {
   return report ? `● ${fullnessLabels[report.status]}` : "No report";
 }
 
+function getLotType(lot) {
+  const specialLabels = {
+    "45bcd": "45BCD housing lot",
+    "housing-overflow": "Housing overflow",
+    "overnight-storage": "Overnight storage (authorized only)",
+    "break-exception": "Spring/Summer exception",
+    cfsl: "CFSL stalls",
+    disability: "Disability stalls",
+    ev: "Electric vehicle stalls",
+    motorcycle: "Motorcycle stalls",
+    official: "Official stalls",
+    restricted: "Restricted stalls",
+    service: "Service stalls",
+    timed: "Timed stalls",
+    visitor: "Visitor stalls",
+    x: "X-pass stalls",
+  };
+  const areaTypes = lot.areas.map((area) =>
+    sourceData.areaLegend[area] || (area === "ambiguous" ? "Area needs verification" : area),
+  );
+  const specialTypes = lot.special.map((special) => specialLabels[special] || special);
+  return [...new Set([...areaTypes, ...specialTypes])].join("; ") || "Type not mapped";
+}
+
+function getRequiredPermits(lot) {
+  if (lot.sourceStatus === "ambiguous") return "Source permit area is ambiguous";
+
+  const restrictedStallPermits = {
+    visitor: ["V"],
+    restricted: [],
+    ev: ["EV"],
+    service: ["service"],
+    official: ["O"],
+    disability: ["disability"],
+    x: ["X"],
+    motorcycle: ["motorcycle"],
+    cfsl: ["cfsl"],
+  };
+  const restrictedStalls = lot.special.filter((special) =>
+    Object.prototype.hasOwnProperty.call(restrictedStallPermits, special),
+  );
+  const permits = Object.entries(sourceData.permitRules)
+    .filter(([permit, rule]) => {
+      if (restrictedStalls.some((special) => !restrictedStallPermits[special].includes(permit))) {
+        return false;
+      }
+
+      const areaMatch = rule.areas?.some((area) => lot.areas.includes(area));
+      const lotMatch = rule.lots?.includes(lot.number);
+      const stallMatch = Boolean(rule.stallType && lot.special.includes(rule.stallType.toLowerCase()));
+      if (rule.stallType && !stallMatch) return false;
+      return Boolean(areaMatch || lotMatch || stallMatch);
+    })
+    .map(([permit]) => {
+      const labels = { cfsl: "CFSL", disability: "Disability", motorcycle: "Motorcycle", service: "Service" };
+      return labels[permit] || permit;
+    });
+
+  return permits.length ? permits.join(", ") : "No permit identified in source rules";
+}
+
+function getLotAvailability(report) {
+  return report ? `Reported ${fullnessLabels[report.status]}` : "No report; availability unknown";
+}
+
+function renderLotMapPins() {
+  const unlocatedLots = [];
+  lotMapPins.replaceChildren();
+
+  sourceData.lots.forEach((lot) => {
+    const report = getReport(lot);
+    if (report?.status === "full") return;
+
+    const position = sourceData.mapLocations[String(lot.number)];
+    if (!position) {
+      unlocatedLots.push(lot);
+      return;
+    }
+
+    const pin = document.createElement("button");
+    const availability = getLotAvailability(report);
+    pin.type = "button";
+    pin.className = "lot-map-pin";
+    pin.dataset.status = report?.status || "no-report";
+    pin.style.left = `${position.x}%`;
+    pin.style.top = `${position.y}%`;
+    pin.title = `Lot ${getLotLabel(lot)}. ${getLotType(lot)}. Permits: ${getRequiredPermits(lot)}. ${availability}.`;
+    pin.setAttribute("aria-label", pin.title);
+
+    const label = document.createElement("span");
+    label.textContent = String(lot.number);
+    pin.appendChild(label);
+    pin.addEventListener("click", (event) => {
+      event.stopPropagation();
+      selectLot(lot);
+    });
+    lotMapPins.appendChild(pin);
+  });
+
+  lotPinStatus.textContent = `Showing ${lotMapPins.childElementCount} lot pins across all permit types; lots reported Full are hidden. ${unlocatedLots.length ? `${unlocatedLots.length} non-Full lots lack a mapped position. ` : ""}No report means availability is unknown.`;
+}
+
 function renderLotCards() {
   const destinationEntered = Boolean(destination.value.trim());
   const shouldRank = destinationEntered && mapsReady() && routes.size > 0;
@@ -240,6 +354,8 @@ function renderSelectedLot() {
   if (!selectedLot) {
     detailsHeading.textContent = "Select a lot";
     permitDetail.textContent = "Not calculated";
+    lotTypeDetail.textContent = "Not selected";
+    requiredPermitsDetail.textContent = "Not selected";
     walkingDistance.textContent = "Not available";
     walkingTime.textContent = "Not available";
     reportDetail.textContent = "No report";
@@ -256,6 +372,8 @@ function renderSelectedLot() {
   const report = getReport(selectedLot);
   detailsHeading.textContent = `Lot ${getLotLabel(selectedLot)}`;
   permitDetail.textContent = selectedLot.areas.join(", ").toUpperCase();
+  lotTypeDetail.textContent = getLotType(selectedLot);
+  requiredPermitsDetail.textContent = getRequiredPermits(selectedLot);
   walkingDistance.textContent = route && !route.error ? formatDistance(route.distanceMeters) : "Not available";
   walkingTime.textContent = route && !route.error ? formatDuration(route.durationSeconds) : "Not available";
   reportDetail.textContent = report ? `${fullnessLabels[report.status]} — ${formatReportTime(report.submittedAt)}` : "No report";
@@ -277,9 +395,11 @@ function selectLot(lot) {
 }
 
 function updateMapHighlight(lot) {
-  if (!lot) {
+  if (!lot || getReport(lot)?.status === "full") {
     mapHighlight.hidden = true;
-    mapSelectionStatus.textContent = "Select a lot to highlight its location on the campus map.";
+    mapSelectionStatus.textContent = lot
+      ? `Lot ${getLotLabel(lot)} is reported Full; no lot pin is shown.`
+      : "Select a lot to highlight its location on the campus map.";
     mapMarkerRequest += 1;
     if (selectedMapMarker) selectedMapMarker.setMap(null);
     selectedMapMarker = null;
@@ -318,6 +438,86 @@ function updateMapHighlight(lot) {
       selectedMapMarker.setPosition(results[0].geometry.location);
       selectedMapMarker.setTitle(`Lot ${getLotLabel(lot)}`);
       map.panTo(results[0].geometry.location);
+    });
+  }
+}
+
+function setMapView(view) {
+  const showGoogle = view === "google";
+  if (showGoogle && !map) return false;
+
+  campusMap.hidden = !showGoogle;
+  mapArtwork.hidden = showGoogle;
+  showLotMapButton.setAttribute("aria-pressed", String(!showGoogle));
+  showGoogleMapButton.setAttribute("aria-pressed", String(showGoogle));
+  if (showGoogle && window.google?.maps?.event) {
+    window.google.maps.event.trigger(map, "resize");
+  }
+  return true;
+}
+
+function setGoogleMapMarker(kind, position, title) {
+  if (!map || !window.google?.maps?.Marker) return;
+
+  const existingMarker = kind === "current" ? currentLocationMarker : destinationMarker;
+  if (existingMarker) {
+    existingMarker.setPosition(position);
+    existingMarker.setTitle(title);
+  } else {
+    const marker = new window.google.maps.Marker({ map, position, title });
+    if (kind === "current") currentLocationMarker = marker;
+    else destinationMarker = marker;
+  }
+  map.panTo(position);
+}
+
+function beginPinDrop(mode) {
+  if (!map) {
+    const message = "Enable Google Maps before dropping a location pin.";
+    if (mode === "current") locationStatus.textContent = message;
+    else destinationStatus.textContent = message;
+    return;
+  }
+
+  pinDropMode = mode;
+  setMapView("google");
+  if (mode === "current") {
+    locationStatus.textContent = "Click the Google map to set your current-location pin.";
+  } else {
+    destinationStatus.textContent = "Click the Google map to set your destination pin.";
+  }
+}
+
+function setCurrentLot() {
+  const enteredLot = currentLotInput.value.trim().replace(/^lot\s*/i, "").toLowerCase();
+  const lot = sourceData.lots.find((item) =>
+    getLotLabel(item).toLowerCase() === enteredLot || String(item.number) === enteredLot,
+  );
+  if (!lot) {
+    currentLotStatus.textContent = enteredLot
+      ? `Lot ${currentLotInput.value.trim()} was not found in the source-backed lot list.`
+      : "Enter a lot number or name first.";
+    return;
+  }
+
+  currentLocation.value = getLotOrigin(lot);
+  currentLotInput.value = `Lot ${getLotLabel(lot)}`;
+  currentLotStatus.textContent = `Current location set to Lot ${getLotLabel(lot)}.`;
+  locationStatus.textContent = "Using the selected lot as your current location.";
+  if (currentLocationMarker) {
+    currentLocationMarker.setMap(null);
+    currentLocationMarker = null;
+  }
+  selectLot(lot);
+  updateDirectionsLinks();
+
+  if (map && geocoder) {
+    geocoder.geocode({ address: getLotOrigin(lot) }, (results, status) => {
+      if (status !== "OK" || !results?.[0]?.geometry?.location) {
+        locationStatus.textContent += " Google Maps could not locate this lot for a map marker.";
+        return;
+      }
+      setGoogleMapMarker("current", results[0].geometry.location, `Current location: Lot ${getLotLabel(lot)}`);
     });
   }
 }
@@ -471,19 +671,33 @@ function initializeGoogleMaps() {
   });
   geocoder = new mapsApi.Geocoder();
   directionsRenderer.setMap(map);
-  campusMap.hidden = false;
-  mapArtwork.hidden = true;
+  showGoogleMapButton.hidden = false;
+  setMapView("source");
   if (selectedLot) updateMapHighlight(selectedLot);
   map.addListener("click", (event) => {
-    if (!pinDropEnabled || !event.latLng) return;
+    if (!pinDropMode || !event.latLng) return;
+    const mode = pinDropMode;
     const point = event.latLng.toUrlValue(6);
+    pinDropMode = null;
+
+    if (mode === "current") {
+      currentLocation.value = point;
+      currentLotInput.value = "";
+      currentLotStatus.textContent = "Current location set by map pin.";
+      locationStatus.textContent = "Current-location pin set. Use Directions to lot to open Google Maps.";
+      setGoogleMapMarker("current", event.latLng, "Your current location");
+      updateDirectionsLinks();
+      return;
+    }
+
     destination.value = point;
-    pinDropEnabled = false;
     destinationStatus.textContent = `Destination pin set at coordinates ${point}.`;
+    setGoogleMapMarker("destination", event.latLng, "Your destination");
     routeEligibleLots();
+    updateDirectionsLinks();
   });
 
-  destinationStatus.textContent = "Google Maps is ready. Click the map after selecting the destination-pin control to drop a pin.";
+  destinationStatus.textContent = "Google Maps is ready. Choose a location-pin control, then click the map to place it.";
   if (destination.value.trim() && eligibleLots.length) routeEligibleLots();
 }
 
@@ -550,6 +764,7 @@ function saveReport() {
 
   reports = nextReports;
   reportStatus.textContent = "Report saved in this browser. It is user-submitted, not a live availability guarantee.";
+  renderLotMapPins();
   renderSelectedLot();
   renderLotCards();
 }
@@ -557,11 +772,30 @@ function saveReport() {
 checkEligibility.addEventListener("click", renderEligibility);
 submitReport.addEventListener("click", saveReport);
 enableMaps.addEventListener("click", enableGoogleMaps);
+showLotMapButton.addEventListener("click", () => {
+  pinDropMode = null;
+  setMapView("source");
+});
+showGoogleMapButton.addEventListener("click", () => setMapView("google"));
+dropCurrentPin.addEventListener("click", () => beginPinDrop("current"));
+currentLotButton.addEventListener("click", setCurrentLot);
+dropPin.addEventListener("click", () => beginPinDrop("destination"));
 destination.addEventListener("change", () => {
+  if (destinationMarker) {
+    destinationMarker.setMap(null);
+    destinationMarker = null;
+  }
   if (eligibleLots.length) routeEligibleLots();
   updateDirectionsLinks();
 });
-currentLocation.addEventListener("input", updateDirectionsLinks);
+currentLocation.addEventListener("input", () => {
+  if (currentLocationMarker) {
+    currentLocationMarker.setMap(null);
+    currentLocationMarker = null;
+  }
+  currentLotInput.value = "";
+  updateDirectionsLinks();
+});
 
 useLocation.addEventListener("click", () => {
   if (!navigator.geolocation) {
@@ -573,7 +807,13 @@ useLocation.addEventListener("click", () => {
   navigator.geolocation.getCurrentPosition(
     (position) => {
       currentLocation.value = `${position.coords.latitude}, ${position.coords.longitude}`;
+      currentLotInput.value = "";
+      currentLotStatus.textContent = "Current location set using browser location sharing.";
       locationStatus.textContent = "Current location added. Use Directions to lot to open Google Maps.";
+      setGoogleMapMarker("current", {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+      }, "Your current location");
       updateDirectionsLinks();
     },
     (error) => {
@@ -583,18 +823,10 @@ useLocation.addEventListener("click", () => {
   );
 });
 
-dropPin.addEventListener("click", () => {
-  if (!mapsReady()) {
-    destinationStatus.textContent = "Enable Google Maps before dropping a destination pin. You can also enter a place or address.";
-    return;
-  }
-  pinDropEnabled = true;
-  destinationStatus.textContent = "Click the map to set the destination pin.";
-});
-
 if (sourceData) {
   const sourceBadge = document.querySelector(".map-toolbar .placeholder-badge");
   sourceBadge.textContent = "Lot locations from source map";
+  renderLotMapPins();
 }
 
 function resetReportsAtMidnight() {
@@ -605,6 +837,7 @@ function resetReportsAtMidnight() {
   } catch (error) {
     reportStatus.textContent = `Reports expired at midnight but could not be cleared from this browser: ${error.message}`;
   }
+  renderLotMapPins();
   renderLotCards();
   renderSelectedLot();
   window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
@@ -614,6 +847,7 @@ window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight
 window.addEventListener("storage", (event) => {
   if (event.key !== reportStorageKey) return;
   reports = loadReports();
+  renderLotMapPins();
   renderLotCards();
   renderSelectedLot();
 });

@@ -156,6 +156,11 @@ body {
   min-width: 0;
 }
 
+.input-row > .secondary-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .icon-button {
   width: 2.5rem;
   flex: 0 0 2.5rem;
@@ -187,6 +192,7 @@ body {
 
 .permit-swatch,
 .fullness-swatch,
+.lot-pin-legend,
 .recommended-swatch {
   width: 1.15rem;
   height: 1.15rem;
@@ -227,6 +233,19 @@ body {
   border-radius: 50%;
 }
 
+.no-report {
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.lot-pin-legend {
+  border: 2px solid white;
+  border-radius: 50% 50% 50% 0;
+  outline: 1px solid var(--muted);
+  background: var(--muted);
+  transform: rotate(-45deg) scale(0.75);
+}
+
 .recommended-swatch {
   border: 3px double white;
   outline: 3px solid var(--navy);
@@ -262,6 +281,29 @@ body {
   font-weight: 750;
 }
 
+.map-view-controls {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.map-view-button {
+  min-height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: white;
+  color: var(--navy);
+  padding: 0.25rem 0.45rem;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.map-view-button[aria-pressed="true"] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: white;
+}
+
 .campus-map {
   position: relative;
   min-height: 25rem;
@@ -285,9 +327,60 @@ body {
   display: block;
 }
 
-#map-highlight {
+#lot-map-pins {
   position: absolute;
   z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lot-map-pin {
+  position: absolute;
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  transform: translate(-50%, -90%) rotate(-45deg);
+  border: 2px solid white;
+  border-radius: 50% 50% 50% 0;
+  color: white;
+  box-shadow: 0 0.1rem 0.35rem #172d4a99;
+  font: inherit;
+  font-size: 0.58rem;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.lot-map-pin span {
+  transform: rotate(45deg);
+}
+
+.lot-map-pin[data-status="lots"] {
+  background: var(--lots);
+}
+
+.lot-map-pin[data-status="some"] {
+  background: var(--some);
+  color: var(--ink);
+}
+
+.lot-map-pin[data-status="nearly"] {
+  background: var(--nearly);
+}
+
+.lot-map-pin[data-status="no-report"] {
+  background: var(--muted);
+}
+
+.lot-map-pin:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+#map-highlight {
+  position: absolute;
+  z-index: 3;
   display: grid;
   min-width: 2.5rem;
   height: 2.5rem;
@@ -314,6 +407,21 @@ body {
   right: 0.6rem;
   top: 0.6rem;
   z-index: 1;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: white;
+  padding: 0.4rem 0.55rem;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.lot-pin-status {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 3;
+  max-width: calc(100% - 1.2rem);
   margin: 0;
   border: 1px solid var(--border);
   border-radius: 0.4rem;
