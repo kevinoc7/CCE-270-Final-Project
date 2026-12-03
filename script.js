@@ -1,19 +1,12 @@
+"use strict";
+
 const fullnessLabels = {
   lots: "Lots of spaces",
   some: "Some spaces",
   nearly: "Nearly full",
   full: "Full",
 };
-
-const lotCards = document.querySelectorAll(".lot-card");
-const detailsHeading = document.querySelector("#details-heading");
-const selectedFullness = document.querySelector("#selected-fullness");
-const reportDetail = document.querySelector("#report-detail");
-const submitReport = document.querySelector("#submit-report");
-const useLocation = document.querySelector("#use-location");
-const locationStatus = document.querySelector("#location-status");
-const dropPin = document.querySelector("#drop-pin");
-const destination = document.querySelector("#destination");
+const reportStorageKey = "holyspot-fullness-reports";
 const sourceData = window.HOLYSPOT_LOT_DATA;
 const eligibilityApi = window.HolySpotEligibility;
 const permitSelect = document.querySelector("#permit");
@@ -23,6 +16,37 @@ const housingCheckbox = document.querySelector("#housing");
 const checkEligibility = document.querySelector("#check-eligibility");
 const eligibilityStatus = document.querySelector("#eligibility-status");
 const lotStrip = document.querySelector(".lot-strip");
+const detailsHeading = document.querySelector("#details-heading");
+const permitDetail = document.querySelector("#permit-detail");
+const walkingDistance = document.querySelector("#walking-distance");
+const walkingTime = document.querySelector("#walking-time");
+const selectedFullness = document.querySelector("#selected-fullness");
+const reportDetail = document.querySelector("#report-detail");
+const reportStatus = document.querySelector("#report-status");
+const submitReport = document.querySelector("#submit-report");
+const currentLocation = document.querySelector("#current-location");
+const useLocation = document.querySelector("#use-location");
+const locationStatus = document.querySelector("#location-status");
+const destination = document.querySelector("#destination");
+const destinationStatus = document.querySelector("#destination-status");
+const dropPin = document.querySelector("#drop-pin");
+const mapsApiKey = document.querySelector("#maps-api-key");
+const enableMaps = document.querySelector("#enable-maps");
+const campusMap = document.querySelector("#google-map");
+const campusMapPdf = document.querySelector("#campus-map-pdf");
+const routeStatus = document.querySelector("#route-status");
+const lotDirections = document.querySelector("#lot-directions");
+const walkingDirections = document.querySelector("#walking-directions");
+
+let reports = loadReports();
+let eligibleLots = [];
+let selectedLot = null;
+let routes = new Map();
+let directionsService = null;
+let directionsRenderer = null;
+let map = null;
+let pinDropEnabled = false;
+let routeRequestId = 0;
 
 if (parkingDate) {
   const now = new Date();
@@ -30,102 +54,479 @@ if (parkingDate) {
   parkingDate.value = local.toISOString().slice(0, 16);
 }
 
-function renderEligibility() {
-  if (!sourceData || !eligibilityApi) return;
+function loadReports() {
+  try {
+    const saved = window.localStorage.getItem(reportStorageKey);
+    if (!saved) return {};
+    const parsed = JSON.parse(saved);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Saved fullness reports have an invalid format.");
+    }
 
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, report]) =>
+        report &&
+        Object.prototype.hasOwnProperty.call(fullnessLabels, report.status) &&
+        typeof report.submittedAt === "string" &&
+        !Number.isNaN(Date.parse(report.submittedAt))
+      ),
+    );
+  } catch (error) {
+    reportStatus.textContent = `Unable to load saved reports: ${error.message}`;
+    return {};
+  }
+}
+
+function getLotLabel(lot) {
+  return lot.number === 45 ? "45BCD" : String(lot.number);
+}
+
+function getLotOrigin(lot) {
+  return lot.address || `Parking Lot ${getLotLabel(lot)}, Brigham Young University, Provo, UT`;
+}
+
+function getReport(lot) {
+  return reports[String(lot.number)];
+}
+
+function formatReportTime(isoDate) {
+  return new Date(isoDate).toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function setAnchor(anchor, url) {
+  if (!url) {
+    anchor.removeAttribute("href");
+    anchor.setAttribute("aria-disabled", "true");
+    anchor.classList.add("disabled-link");
+    return;
+  }
+  anchor.href = url;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.removeAttribute("aria-disabled");
+  anchor.classList.remove("disabled-link");
+}
+
+function mapsDirectionsUrl(origin, destinationValue, travelMode) {
+  if (!origin || !destinationValue) return null;
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("origin", origin);
+  url.searchParams.set("destination", destinationValue);
+  if (travelMode) url.searchParams.set("travelmode", travelMode);
+  return url.toString();
+}
+
+function updateDirectionsLinks() {
+  if (!selectedLot) {
+    setAnchor(lotDirections, null);
+    setAnchor(walkingDirections, null);
+    return;
+  }
+
+  setAnchor(
+    lotDirections,
+    mapsDirectionsUrl(currentLocation.value.trim(), getLotOrigin(selectedLot)),
+  );
+  setAnchor(
+    walkingDirections,
+    mapsDirectionsUrl(getLotOrigin(selectedLot), destination.value.trim(), "walking"),
+  );
+}
+
+function formatDistance(meters) {
+  const feet = meters * 3.28084;
+  if (feet < 1320) return `${Math.round(feet)} ft`;
+  return `${(meters / 1609.344).toFixed(1)} mi`;
+}
+
+function formatDuration(seconds) {
+  const minutes = Math.round(seconds / 60);
+  return minutes < 1 ? "Less than 1 min" : `${minutes} min`;
+}
+
+function fullnessText(report) {
+  return report ? `● ${fullnessLabels[report.status]}` : "No report";
+}
+
+function renderLotCards() {
+  const destinationEntered = Boolean(destination.value.trim());
+  const shouldRank = destinationEntered && mapsReady() && routes.size > 0;
+  const lots = [...eligibleLots];
+  if (shouldRank) {
+    lots.sort((first, second) => {
+      const firstRoute = routes.get(first.number);
+      const secondRoute = routes.get(second.number);
+      if (firstRoute && !firstRoute.error && (!secondRoute || secondRoute.error)) return -1;
+      if ((!firstRoute || firstRoute.error) && secondRoute && !secondRoute.error) return 1;
+      return (firstRoute?.durationSeconds ?? Infinity) - (secondRoute?.durationSeconds ?? Infinity);
+    });
+  }
+
+  lotStrip.replaceChildren();
+  if (!lots.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = permitSelect.value
+      ? "No source-backed lots match this permit and time."
+      : "Choose a permit and select “Check eligible lots” to see matching parking.";
+    lotStrip.appendChild(empty);
+    return;
+  }
+
+  const successfulRoutes = lots.filter((lot) => {
+    const route = routes.get(lot.number);
+    return route && !route.error;
+  });
+  const recommendedLot = shouldRank && successfulRoutes.length ? successfulRoutes[0] : null;
+
+  lots.forEach((lot) => {
+    const button = document.createElement("button");
+    const report = getReport(lot);
+    const route = routes.get(lot.number);
+    const isRecommended = recommendedLot && lot.number === recommendedLot.number;
+    button.type = "button";
+    button.className = `lot-card${isRecommended ? " recommended" : ""}${selectedLot?.number === lot.number ? " active" : ""}`;
+    button.setAttribute("aria-pressed", String(selectedLot?.number === lot.number));
+
+    const number = document.createElement("span");
+    number.className = "lot-number";
+    number.textContent = `Lot ${getLotLabel(lot)}`;
+    button.dataset.lot = String(lot.number);
+
+    const fullness = document.createElement("span");
+    fullness.className = `lot-status${report ? ` fullness-${report.status}` : ""}`;
+    fullness.textContent = fullnessText(report);
+
+    const summary = document.createElement("span");
+    summary.className = "recommendation";
+    if (isRecommended) {
+      summary.textContent = "Recommended: shortest Google Maps walk";
+    } else if (route && !route.error) {
+      summary.textContent = `${formatDistance(route.distanceMeters)} · ${formatDuration(route.durationSeconds)} walk`;
+    } else if (destinationEntered && route?.error) {
+      summary.textContent = "Google Maps route unavailable";
+    } else if (destinationEntered && mapsReady()) {
+      summary.textContent = "Finding Google Maps walking route…";
+    } else {
+      summary.textContent = lot.special.length ? lot.special.join(", ") : "Permit eligible";
+    }
+
+    button.append(number, fullness, summary);
+    button.addEventListener("click", () => selectLot(lot));
+    lotStrip.appendChild(button);
+  });
+}
+
+function renderSelectedLot() {
+  if (!selectedLot) {
+    detailsHeading.textContent = "Select a lot";
+    permitDetail.textContent = "Not calculated";
+    walkingDistance.textContent = "Not available";
+    walkingTime.textContent = "Not available";
+    reportDetail.textContent = "No report";
+    selectedFullness.className = "status-pill";
+    selectedFullness.textContent = "No report";
+    setAnchor(lotDirections, null);
+    setAnchor(walkingDirections, null);
+    if (directionsRenderer) directionsRenderer.set("directions", null);
+    return;
+  }
+
+  const route = routes.get(selectedLot.number);
+  const report = getReport(selectedLot);
+  detailsHeading.textContent = `Lot ${getLotLabel(selectedLot)}`;
+  permitDetail.textContent = selectedLot.areas.join(", ").toUpperCase();
+  walkingDistance.textContent = route && !route.error ? formatDistance(route.distanceMeters) : "Not available";
+  walkingTime.textContent = route && !route.error ? formatDuration(route.durationSeconds) : "Not available";
+  reportDetail.textContent = report ? `${fullnessLabels[report.status]} — ${formatReportTime(report.submittedAt)}` : "No report";
+  selectedFullness.className = `status-pill${report ? ` fullness-${report.status}` : ""}`;
+  selectedFullness.textContent = fullnessText(report);
+  updateDirectionsLinks();
+
+  if (directionsRenderer) {
+    directionsRenderer.setDirections(route && !route.error ? route.directions : null);
+  }
+}
+
+function selectLot(lot) {
+  selectedLot = lot;
+  renderSelectedLot();
+  renderLotCards();
+  lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
+}
+
+function mapsReady() {
+  return Boolean(window.google?.maps && directionsService);
+}
+
+function updateRouteStatus(message) {
+  const paragraph = routeStatus.querySelector("p");
+  paragraph.textContent = message;
+}
+
+function clearEligibility(message) {
+  eligibleLots = [];
+  routes = new Map();
+  selectedLot = null;
+  routeRequestId += 1;
+  eligibilityStatus.textContent = message;
+  updateRouteStatus("Select a valid permit and date to see lot suggestions.");
+  renderLotCards();
+  renderSelectedLot();
+}
+
+function renderEligibility() {
   const permit = permitSelect.value;
   if (!permit) {
-    eligibilityStatus.textContent = "Select a permit and date to check eligibility.";
+    clearEligibility("Select a permit and date to check eligibility.");
     return;
   }
 
   const date = parkingDate.value ? new Date(parkingDate.value) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    clearEligibility("Enter a valid parking date and time.");
+    return;
+  }
+
   const result = eligibilityApi.getEligibility(sourceData, {
     permit,
     date,
     season: seasonSelect.value,
     onCampusHousing: housingCheckbox.checked,
   });
+  eligibleLots = result.eligible;
+  routes = new Map();
+  if (!eligibleLots.some((lot) => lot.number === selectedLot?.number)) {
+    selectedLot = null;
+  }
 
   eligibilityStatus.textContent =
     `${result.eligible.length} eligible lot${result.eligible.length === 1 ? "" : "s"} for ${permit}. Ambiguous lots and sign-controlled stalls are excluded.`;
+  renderLotCards();
+  renderSelectedLot();
+  routeEligibleLots();
+}
 
-  lotStrip.innerHTML = "";
-  result.eligible.forEach((lot) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lot-card";
-    button.dataset.lot = String(lot.number);
-    button.dataset.fullness = "no-report";
-    button.innerHTML =
-      `<span class="lot-number">Lot ${lot.number}</span>` +
-      `<span class="lot-status">Sample eligibility result</span>` +
-      `<span class="recommendation">${lot.special.length ? lot.special.join(", ") : "No special stall designation"}</span>`;
-    button.addEventListener("click", () => {
-      detailsHeading.innerHTML = `Lot ${lot.number} <span class="placeholder-label">Eligible sample</span>`;
-      document.querySelector("#permit-detail").textContent =
-        sourceData.permitRules[permit]?.areas?.join(", ") || permit;
-      reportDetail.textContent = "No report";
-      selectedFullness.textContent = "No report";
-      selectedFullness.className = "status-pill";
-    });
-    lotStrip.appendChild(button);
+function getWalkingRoute(lot, destinationValue) {
+  return new Promise((resolve) => {
+    try {
+      directionsService.route(
+        {
+          origin: getLotOrigin(lot),
+          destination: destinationValue,
+          travelMode: window.google.maps.TravelMode.WALKING,
+        },
+        (directions, status) => {
+          const leg = directions?.routes?.[0]?.legs?.[0];
+          if (status !== "OK" || !leg) {
+            resolve({ error: `Google Maps returned ${status || "no walking route"}.` });
+            return;
+          }
+          if (
+            typeof leg.distance?.value !== "number" ||
+            typeof leg.duration?.value !== "number" ||
+            !Number.isFinite(leg.distance.value) ||
+            !Number.isFinite(leg.duration.value) ||
+            leg.distance.value < 0 ||
+            leg.duration.value < 0
+          ) {
+            resolve({ error: "Google Maps returned no usable walking distance or duration." });
+            return;
+          }
+          resolve({
+            directions,
+            distanceMeters: leg.distance.value,
+            durationSeconds: leg.duration.value,
+          });
+        },
+      );
+    } catch (error) {
+      resolve({ error: `Google Maps request failed: ${error.message}` });
+    }
+  });
+}
+
+async function routeEligibleLots() {
+  const destinationValue = destination.value.trim();
+  const requestId = ++routeRequestId;
+  routes = new Map();
+  if (directionsRenderer) directionsRenderer.set("directions", null);
+
+  if (!destinationValue) {
+    updateRouteStatus("No destination entered. Showing all eligible lots without a walking-time ranking.");
+    renderLotCards();
+    renderSelectedLot();
+    return;
+  }
+  if (!eligibleLots.length) {
+    updateRouteStatus("No eligible lots are available to route.");
+    return;
+  }
+  if (!mapsReady()) {
+    updateRouteStatus("Google Maps is not enabled. Add a browser API key in Google Maps setup to request walking routes.");
+    renderLotCards();
+    renderSelectedLot();
+    return;
+  }
+
+  updateRouteStatus("Requesting Google Maps walking directions for eligible lots…");
+  renderLotCards();
+  const results = await Promise.all(
+    eligibleLots.map(async (lot) => [lot.number, await getWalkingRoute(lot, destinationValue)]),
+  );
+  if (requestId !== routeRequestId) return;
+
+  routes = new Map(results);
+  const foundRoutes = [...routes.values()].filter((route) => !route.error).length;
+  renderLotCards();
+  renderSelectedLot();
+  updateRouteStatus(
+    foundRoutes
+      ? `Google Maps returned walking routes for ${foundRoutes} of ${eligibleLots.length} eligible lots. Results are ordered by Google's estimated walking duration; unavailable routes are not estimated.`
+      : "Google Maps could not find a walking route for these lots and destination. No distance or time was estimated.",
+  );
+}
+
+function initializeGoogleMaps() {
+  const mapsApi = window.google?.maps;
+  if (!mapsApi?.DirectionsService || !mapsApi?.DirectionsRenderer || !mapsApi?.Map) {
+    destinationStatus.textContent = "Google Maps loaded without the required map and directions services. Check the API key and enabled services.";
+    return;
+  }
+
+  directionsService = new mapsApi.DirectionsService();
+  directionsRenderer = new mapsApi.DirectionsRenderer({ suppressMarkers: false });
+  map = new mapsApi.Map(campusMap, {
+    center: { lat: 40.2518, lng: -111.6493 },
+    zoom: 15,
+    mapTypeControl: false,
+    streetViewControl: false,
+  });
+  directionsRenderer.setMap(map);
+  campusMap.hidden = false;
+  campusMapPdf.hidden = true;
+  map.addListener("click", (event) => {
+    if (!pinDropEnabled || !event.latLng) return;
+    const point = event.latLng.toUrlValue(6);
+    destination.value = point;
+    pinDropEnabled = false;
+    destinationStatus.textContent = `Destination pin set at coordinates ${point}.`;
+    routeEligibleLots();
   });
 
-  if (!result.eligible.length) {
-    const empty = document.createElement("p");
-    empty.className = "placeholder-notice";
-    empty.textContent = "No source-backed lots match this permit and time.";
-    lotStrip.appendChild(empty);
+  destinationStatus.textContent = "Google Maps is ready. Click the map after selecting the destination-pin control to drop a pin.";
+  if (destination.value.trim() && eligibleLots.length) routeEligibleLots();
+}
+
+function enableGoogleMaps() {
+  const key = mapsApiKey.value.trim();
+  if (!key) {
+    destinationStatus.textContent = "Enter a Google Maps browser API key to enable routes and map pins.";
+    return;
   }
+  if (window.google?.maps) {
+    destinationStatus.textContent = "Google Maps is already enabled.";
+    return;
+  }
+  if (document.querySelector("#google-maps-loader")) {
+    destinationStatus.textContent = "Google Maps is still loading.";
+    return;
+  }
+
+  destinationStatus.textContent = "Loading Google Maps…";
+  window.holySpotMapsReady = initializeGoogleMaps;
+  window.gm_authFailure = () => {
+    destinationStatus.textContent = "Google Maps rejected the API key. Check its restrictions and enabled services.";
+  };
+  const script = document.createElement("script");
+  script.id = "google-maps-loader";
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=holySpotMapsReady`;
+  script.async = true;
+  script.onerror = () => {
+    destinationStatus.textContent = "Google Maps could not be loaded. Check your connection and API key.";
+  };
+  document.head.appendChild(script);
+  window.setTimeout(() => {
+    if (!mapsReady() && destinationStatus.textContent === "Loading Google Maps…") {
+      destinationStatus.textContent = "Google Maps did not initialize. Check the key, API restrictions, and billing setup.";
+    }
+  }, 15000);
+}
+
+function saveReport() {
+  if (!selectedLot) {
+    reportStatus.textContent = "Select an eligible lot before submitting a report.";
+    return;
+  }
+  const checked = document.querySelector('input[name="fullness"]:checked');
+  if (!checked) {
+    reportStatus.textContent = "Choose one fullness status before submitting.";
+    return;
+  }
+
+  const nextReports = {
+    ...reports,
+    [String(selectedLot.number)]: {
+      status: checked.value,
+      submittedAt: new Date().toISOString(),
+    },
+  };
+  try {
+    window.localStorage.setItem(reportStorageKey, JSON.stringify(nextReports));
+  } catch (error) {
+    reportStatus.textContent = `Unable to save this report in this browser: ${error.message}`;
+    return;
+  }
+
+  reports = nextReports;
+  reportStatus.textContent = "Report saved in this browser. It is user-submitted, not a live availability guarantee.";
+  renderSelectedLot();
+  renderLotCards();
 }
 
 checkEligibility.addEventListener("click", renderEligibility);
-
-if (sourceData) {
-  const sourceBadge = document.querySelector(".map-toolbar .placeholder-badge");
-  if (sourceBadge) {
-    const counted = sourceData.lots.length;
-    sourceBadge.textContent = `Source-backed: ${counted} mapped records`;
-  }
-}
-
-function setFullness(fullness) {
-  selectedFullness.className = `status-pill fullness-${fullness}`;
-  selectedFullness.textContent = `● ${fullnessLabels[fullness]}`;
-}
-
-lotCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    const lotName = card.dataset.lot === "45" ? "45BCD" : card.dataset.lot;
-    detailsHeading.innerHTML = `Lot ${lotName} <span class="placeholder-label">Sample</span>`;
-    setFullness(card.dataset.fullness);
-    reportDetail.textContent =
-      card.dataset.fullness === "lots"
-        ? "Sample: 2:15 PM today"
-        : card.dataset.fullness === "nearly"
-          ? "Sample: 2:45 PM today"
-          : "Sample: 2:30 PM today";
-
-    lotCards.forEach((item) => item.classList.remove("active"));
-    card.classList.add("active");
-  });
+submitReport.addEventListener("click", saveReport);
+enableMaps.addEventListener("click", enableGoogleMaps);
+destination.addEventListener("change", () => {
+  if (eligibleLots.length) routeEligibleLots();
+  updateDirectionsLinks();
 });
-
-submitReport.addEventListener("click", () => {
-  const checked = document.querySelector('input[name="fullness"]:checked');
-  if (!checked) return;
-
-  setFullness(checked.value);
-  reportDetail.textContent = `Sample submission: ${fullnessLabels[checked.value]}, time not saved`;
-});
+currentLocation.addEventListener("input", updateDirectionsLinks);
 
 useLocation.addEventListener("click", () => {
-  locationStatus.textContent =
-    "Location permission is a future feature; enter an address in this mockup.";
+  if (!navigator.geolocation) {
+    locationStatus.textContent = "This browser does not support location sharing. Enter an address instead.";
+    return;
+  }
+
+  locationStatus.textContent = "Requesting location permission…";
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      currentLocation.value = `${position.coords.latitude}, ${position.coords.longitude}`;
+      locationStatus.textContent = "Current location added. Use Directions to lot to open Google Maps.";
+      updateDirectionsLinks();
+    },
+    (error) => {
+      locationStatus.textContent = `Unable to get your location: ${error.message} Enter an address instead.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000 },
+  );
 });
 
 dropPin.addEventListener("click", () => {
-  destination.value = "Pinned destination (sample)";
-  destination.focus();
+  if (!mapsReady()) {
+    destinationStatus.textContent = "Enable Google Maps before dropping a destination pin. You can also enter a place or address.";
+    return;
+  }
+  pinDropEnabled = true;
+  destinationStatus.textContent = "Click the map to set the destination pin.";
 });
+
+if (sourceData) {
+  const sourceBadge = document.querySelector(".map-toolbar .placeholder-badge");
+  sourceBadge.textContent = `Source-backed: ${sourceData.lots.length} mapped records`;
+}

@@ -42,6 +42,8 @@ Important rules to model include:
 
 For eligible lots and a provided destination, request Google Maps walking directions and order suggestions by Google's returned duration. Keep directions from the user's current location to a selected lot separate from the walk from that lot to the destination.
 
+The page's Google Maps setup accepts a browser API key for the current page; restrict the key to the deployed site and enable the required Google Maps APIs. Route requests use lot addresses where supplied and otherwise ask Google Maps to resolve the mapped lot number. Keep Google-returned distance and duration values; if Maps or a route is unavailable, state that explicitly instead of estimating.
+
 **Check before moving on**
 - For lot 56 to the Harold B. Lee Library, compare the returned distance (about 1/2 mile) and duration (about 12 minutes) with the reference case in `spec.md`; display the actual returned values with units.
 - Test route failures and verify no straight-line distance or locally calculated walking speed is substituted.
@@ -49,7 +51,7 @@ For eligible lots and a provided destination, request Google Maps walking direct
 
 ## Stage 5 — User fullness reports
 
-Allow users to submit Lots of spaces, Some spaces, Nearly full, or Full for a lot. Show the latest report and its submission time.
+Allow users to submit Lots of spaces, Some spaces, Nearly full, or Full for a lot. Show the latest report and its submission time. Reports currently persist in the submitting browser's local storage; cross-user synchronization would require a shared backend.
 
 **Check before moving on**
 - Verify every status can be submitted and remains visible after reload.

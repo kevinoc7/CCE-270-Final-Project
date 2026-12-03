@@ -12,7 +12,7 @@
         <p class="eyebrow">BYU Provo</p>
         <h1>HolySpot</h1>
       </div>
-      <p class="placeholder-badge">Mockup - sample data</p>
+      <p class="placeholder-badge">BYU parking guide</p>
     </header>
 
     <main class="app-shell">
@@ -71,7 +71,7 @@
               <span aria-hidden="true">◎</span>
             </button>
           </div>
-          <p id="location-status" class="helper" role="status">Location permission is not requested in this mockup.</p>
+          <p id="location-status" class="helper" role="status">Enter an address or share your location for directions to a selected lot.</p>
 
           <label for="destination">Destination (optional)</label>
           <div class="input-row">
@@ -80,6 +80,14 @@
               <span aria-hidden="true">◆</span>
             </button>
           </div>
+          <p id="destination-status" class="helper" role="status">Destination is optional. Routes use Google Maps walking directions.</p>
+          <details class="maps-settings">
+            <summary>Google Maps setup</summary>
+            <label for="maps-api-key">Google Maps browser API key</label>
+            <input id="maps-api-key" type="password" autocomplete="off" />
+            <button id="enable-maps" type="button" class="secondary-button">Enable Google Maps</button>
+            <p class="helper">The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API and Directions service.</p>
+          </details>
         </section>
 
         <section class="control-section" aria-labelledby="legend-heading">
@@ -102,7 +110,9 @@
           <span class="placeholder-badge">Source map preview</span>
         </div>
         <div class="campus-map">
+          <div id="google-map" aria-label="Interactive BYU campus map" hidden></div>
           <object
+            id="campus-map-pdf"
             data="sources/byu parking.pdf"
             type="application/pdf"
             aria-label="BYU campus parking map"
@@ -111,22 +121,8 @@
           </object>
         </div>
 
-        <div class="lot-strip" aria-label="Sample parking lots">
-          <button class="lot-card recommended" type="button" data-lot="56" data-fullness="some">
-            <span class="lot-number">Lot 56</span>
-            <span class="lot-status fullness-some">● Some spaces</span>
-            <span class="recommendation">Double outline: Recommended sample</span>
-          </button>
-          <button class="lot-card" type="button" data-lot="45" data-fullness="lots">
-            <span class="lot-number">Lot 45BCD</span>
-            <span class="lot-status fullness-lots">● Lots of spaces</span>
-            <span class="recommendation">Permit: sample only</span>
-          </button>
-          <button class="lot-card" type="button" data-lot="29" data-fullness="nearly">
-            <span class="lot-number">Lot 29</span>
-            <span class="lot-status fullness-nearly">● Nearly full</span>
-            <span class="recommendation">Permit: sample only</span>
-          </button>
+        <div class="lot-strip" aria-label="Permit-eligible parking lots" aria-live="polite">
+          <p class="empty-state">Choose a permit and select “Check eligible lots” to see matching parking.</p>
         </div>
       </section>
 
@@ -134,9 +130,9 @@
         <div class="details-header">
           <div>
             <p class="eyebrow">Selected lot</p>
-            <h2 id="details-heading">Lot 56 <span class="placeholder-label">Sample</span></h2>
+            <h2 id="details-heading">Select a lot</h2>
           </div>
-          <span id="selected-fullness" class="status-pill fullness-some">● Some spaces</span>
+          <span id="selected-fullness" class="status-pill" aria-live="polite">No report</span>
         </div>
 
         <dl class="details-list">
@@ -146,38 +142,39 @@
           </div>
           <div>
             <dt>Walking distance</dt>
-            <dd>Placeholder</dd>
+            <dd id="walking-distance">Not available</dd>
           </div>
           <div>
             <dt>Walking time</dt>
-            <dd>Placeholder</dd>
+            <dd id="walking-time">Not available</dd>
           </div>
           <div>
             <dt>Latest report</dt>
-            <dd id="report-detail">Sample: 2:30 PM today</dd>
+            <dd id="report-detail">No report</dd>
           </div>
         </dl>
 
-        <div class="placeholder-notice">
-          <strong>Sample data</strong>
-          <p>Eligibility and Google Maps route details are not calculated in this stage.</p>
+        <div id="route-status" class="placeholder-notice" role="status">
+          <strong>Directions</strong>
+          <p>Choose an eligible lot. Walking routes appear when a destination and Google Maps are available.</p>
         </div>
 
         <div class="direction-actions" aria-label="Directions">
-          <button type="button" class="secondary-button" disabled>Directions to lot</button>
-          <button type="button" class="secondary-button" disabled>Walking to destination</button>
+          <a id="lot-directions" class="secondary-button disabled-link" aria-disabled="true">Directions to lot</a>
+          <a id="walking-directions" class="secondary-button disabled-link" aria-disabled="true">Walking to destination</a>
         </div>
 
         <fieldset class="report-control">
           <legend>Report lot fullness</legend>
-          <p>Sample controls; submissions are not saved.</p>
+          <p>Reports are user-submitted and are not a live or guaranteed count of available spaces.</p>
           <div class="report-options">
             <label><input type="radio" name="fullness" value="lots" /> Lots of spaces</label>
-            <label><input type="radio" name="fullness" value="some" checked /> Some spaces</label>
+            <label><input type="radio" name="fullness" value="some" /> Some spaces</label>
             <label><input type="radio" name="fullness" value="nearly" /> Nearly full</label>
             <label><input type="radio" name="fullness" value="full" /> Full</label>
           </div>
-          <button id="submit-report" type="button" class="primary-button">Submit sample report</button>
+          <button id="submit-report" type="button" class="primary-button">Submit report</button>
+          <p id="report-status" class="helper" role="status">Select a lot and a fullness status to report.</p>
         </fieldset>
       </aside>
     </main>
