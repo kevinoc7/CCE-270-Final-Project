@@ -47,6 +47,7 @@ const mapSelectionStatus = document.querySelector("#map-selection-status");
 const showLotMapButton = document.querySelector("#show-lot-map");
 const showGoogleMapButton = document.querySelector("#show-google-map");
 const routeStatus = document.querySelector("#route-status");
+const directDirections = document.querySelector("#direct-directions");
 const lotDirections = document.querySelector("#lot-directions");
 const walkingDirections = document.querySelector("#walking-directions");
 
@@ -225,10 +226,10 @@ function setAnchor(anchor, url) {
 }
 
 function mapsDirectionsUrl(origin, destinationValue, travelMode) {
-  if (!origin || !destinationValue) return null;
+  if (!destinationValue) return null;
   const url = new URL("https://www.google.com/maps/dir/");
   url.searchParams.set("api", "1");
-  url.searchParams.set("origin", origin);
+  if (origin) url.searchParams.set("origin", origin);
   url.searchParams.set("destination", destinationValue);
   if (travelMode) url.searchParams.set("travelmode", travelMode);
   return url.toString();
@@ -236,7 +237,7 @@ function mapsDirectionsUrl(origin, destinationValue, travelMode) {
 
 function getDestinationSearch(destinationValue) {
   const lotMatch = destinationValue.match(
-    /^(?:(?:byu|brigham young university)\s+)?(?:parking\s+)?lot\s*#?\s*(\d+)$/i,
+    /^(?:(?:byu|brigham young university)\s+)?(?:parking\s+)?lot\s*#?\s*(\d+)(?:,\s*brigham young university,\s*provo,\s*(?:ut|utah))?$/i,
   );
   if (lotMatch) {
     return {
@@ -288,12 +289,6 @@ function resolveDestination(destinationValue) {
 }
 
 function updateDirectionsLinks() {
-  if (!selectedLot) {
-    setAnchor(lotDirections, null);
-    setAnchor(walkingDirections, null);
-    return;
-  }
-
   const destinationValue = destination.value.trim();
   let resolvedValue = null;
   if (resolvedDestination?.query === destinationValue) {
@@ -301,6 +296,17 @@ function updateDirectionsLinks() {
   } else if (!mapsReady()) {
     resolvedValue = getDestinationSearch(destinationValue).address;
   }
+  setAnchor(
+    directDirections,
+    mapsDirectionsUrl(currentLocation.value.trim(), resolvedValue, "walking"),
+  );
+
+  if (!selectedLot) {
+    setAnchor(lotDirections, null);
+    setAnchor(walkingDirections, null);
+    return;
+  }
+
   setAnchor(
     lotDirections,
     mapsDirectionsUrl(currentLocation.value.trim(), getLotOrigin(selectedLot)),
@@ -443,7 +449,7 @@ function renderLotCards() {
       const secondRoute = routes.get(second.number);
       if (firstRoute && !firstRoute.error && (!secondRoute || secondRoute.error)) return -1;
       if ((!firstRoute || firstRoute.error) && secondRoute && !secondRoute.error) return 1;
-      return (firstRoute?.durationSeconds ?? Infinity) - (secondRoute?.durationSeconds ?? Infinity);
+      return (firstRoute?.distanceMeters ?? Infinity) - (secondRoute?.distanceMeters ?? Infinity);
     });
   }
 
@@ -491,7 +497,7 @@ function renderLotCards() {
     const summary = document.createElement("span");
     summary.className = "recommendation";
     if (isRecommended) {
-      summary.textContent = "Recommended: shortest Google Maps walk";
+      summary.textContent = "Recommended: shortest Google Maps walking distance";
     } else if (route && !route.error) {
       summary.textContent = `${formatDistance(route.distanceMeters)} · ${formatDuration(route.durationSeconds)} walk`;
     } else if (destinationEntered && route?.error) {
@@ -505,7 +511,17 @@ function renderLotCards() {
     button.append(number, fullness);
     if (reportTime) button.appendChild(reportTime);
     button.appendChild(summary);
-    button.addEventListener("click", () => selectLot(lot));
+    let locationFieldOnPointerDown = null;
+    button.addEventListener("pointerdown", () => {
+      const focused = document.activeElement;
+      locationFieldOnPointerDown = focused === currentLocation || focused === destination ? focused : null;
+    });
+    button.addEventListener("click", () => {
+      const focused = document.activeElement;
+      const locationField = locationFieldOnPointerDown ||
+        (focused === currentLocation || focused === destination ? focused : null);
+      selectLot(lot, locationField);
+    });
     lotStrip.appendChild(button);
   });
 }
@@ -521,8 +537,7 @@ function renderSelectedLot() {
     reportDetail.textContent = reportsAvailable ? "No report" : "Status unavailable";
     selectedFullness.className = "status-pill";
     selectedFullness.textContent = reportsAvailable ? "No report" : "Status unavailable";
-    setAnchor(lotDirections, null);
-    setAnchor(walkingDirections, null);
+    updateDirectionsLinks();
     if (directionsRenderer) directionsRenderer.set("directions", null);
     updateMapHighlight(null);
     return;
@@ -549,10 +564,27 @@ function renderSelectedLot() {
   }
 }
 
-function selectLot(lot) {
+function selectLot(lot, locationField = null) {
+  if (selectedLot?.number === lot.number) {
+    selectedLot = null;
+    renderSelectedLot();
+    renderLotCards();
+    lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
+    return;
+  }
+
   selectedLot = lot;
+  if (locationField) {
+    locationField.value = getLotOrigin(lot);
+    if (locationField === currentLocation) {
+      locationStatus.textContent = `Lot ${getLotLabel(lot)} added as your starting location.`;
+    } else {
+      destinationStatus.textContent = `Lot ${getLotLabel(lot)} added as your destination.`;
+    }
+  }
   renderSelectedLot();
   renderLotCards();
+  if (locationField === destination) routeEligibleLots();
   lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
 }
 
@@ -786,7 +818,7 @@ async function routeEligibleLots() {
   if (directionsRenderer) directionsRenderer.set("directions", null);
 
   if (!destinationValue) {
-    updateRouteStatus("No destination entered. Showing all eligible lots without a walking-time ranking.");
+    updateRouteStatus("No destination entered. Showing all eligible lots without a distance ranking.");
     renderLotCards();
     renderSelectedLot();
     return;
@@ -796,7 +828,7 @@ async function routeEligibleLots() {
     return;
   }
   if (!mapsReady()) {
-    updateRouteStatus("Google Maps is not enabled. Add a browser API key in Google Maps setup to request walking routes.");
+    updateRouteStatus("Open directions to your destination in Google Maps without an API key, or select a lot for lot-specific directions. Add a browser API key for walking estimates and route ranking inside this app.");
     renderLotCards();
     renderSelectedLot();
     return;

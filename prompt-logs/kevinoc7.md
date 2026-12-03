@@ -178,3 +178,63 @@
 
 **Summary of response:** The user needs help creating/configuring a Supabase project and has no project URL or publishable key to connect the app. I will provide the setup steps and explain how to finish the configuration.
 **Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:20 (local time)
+**Prompt:**
+> https://cqwhgptkxzuegslzvmir.supabase.co
+>
+> [REDACTED]
+>
+> (The publishable key was redacted from the prompt log.)
+
+**Summary of response:** I configured the supplied Supabase project URL and publishable key. The project responds, but its API reports that `public.lot_reports` is missing from the schema cache, so the SQL schema must be applied to this project before report reads and submissions can work.
+**Files changed:** `supabase-config.js`, `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:22 (local time)
+**Prompt:**
+> can you do that for me
+
+**Summary of response:** I opened the Supabase SQL Editor for the configured project, but it requires a signed-in dashboard session and this browser is currently signed out. I asked the user to sign in so I can apply and verify the schema.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:27 (local time)
+**Prompt:**
+> signed_in=true
+
+**Summary of response:** After the user signed in, I ran the project's lot-report schema and confirmed Supabase accepts report reads. The app now reports that shared fullness reports are up to date and shows “No report” for lots with no submission.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:29 (local time)
+**Prompt:**
+> commit and push all changes
+
+**Summary of response:** I pulled the latest changes and found no pending app changes; the Supabase project configuration was already committed and pushed. I logged this request and pushed the prompt-log update.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:32 (local time)
+**Prompt:**
+> when users check for eligible lots can you have it sort the lots based on the closest lots to their intended destination
+
+**Summary of response:** I found the app sorts by Google Maps walking duration only when a destination and Google Maps browser API key are available; without a key, it cannot route or rank. Because “closest” could mean shortest distance rather than fastest walking time, I asked which ranking the user wants.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:36 (local time)
+**Prompt:**
+> ranking_basis=distance, maps_key_status=unsure
+
+**Summary of response:** Updated eligible-lot ordering to use Google Maps walking distance, shortest first, and updated the spec, stage guidance, recommendation label, and no-destination status text. Synthetic browser checks confirmed distance order overrides time order; live ranking still requires a Google Maps browser API key, which is not enabled.
+**Files changed:** `script.js`, `spec.md`, `Stages.md`, `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:37 (local time)
+**Prompt:**
+> ranking_basis=distance, maps_key_status=unsure
+
+**Summary of response:** Confirmed the selected ranking is shortest Google Maps walking distance. The browser test preserved source order without a destination and ranked synthetic routes by distance rather than duration; live Google Maps ranking remains unavailable until a browser API key is enabled.
+**Files changed:** `script.js`, `spec.md`, `Stages.md`, `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:38 (local time)
+**Prompt:**
+> what is the google maps browser API key
+
+**Summary of response:** Explained that the Google Maps browser API key is a Google Cloud credential, separate from the Supabase key, and outlined creating and restricting one before entering it in the app's Google Maps setup.
+**Files changed:** `prompt-logs/kevinoc7.md`

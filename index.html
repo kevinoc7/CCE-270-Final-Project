@@ -88,13 +88,14 @@
               <span aria-hidden="true">◆</span>
             </button>
           </div>
-          <p id="destination-status" class="helper" role="status">Destination is optional. Routes use Google Maps walking directions.</p>
+          <p id="destination-status" class="helper" role="status">Destination is optional. Open walking directions in Google Maps without an API key.</p>
+          <p class="helper">Click a lot while either location field is active to fill that field with the lot.</p>
           <details class="maps-settings">
             <summary>Google Maps setup</summary>
             <label for="maps-api-key">Google Maps browser API key</label>
             <input id="maps-api-key" type="password" autocomplete="off" />
             <button id="enable-maps" type="button" class="secondary-button">Enable Google Maps</button>
-            <p class="helper">The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API, Directions service, and Geocoding API for selected-lot markers.</p>
+            <p class="helper">A key is only needed for walking estimates, route ranking, and map pins inside this app. Directions links work without one. The key is sent to Google Maps only when enabled and is not saved by this page. Restrict it to your site and enable the Maps JavaScript API, Directions service, and Geocoding API for selected-lot markers.</p>
           </details>
         </section>
 
@@ -108,7 +109,7 @@
             <div><span class="fullness-swatch nearly" aria-hidden="true"></span><span><strong>●</strong> Nearly full</span></div>
             <div><span class="fullness-swatch full" aria-hidden="true"></span><span><strong>●</strong> Full</span></div>
             <div><span class="fullness-swatch no-report" aria-hidden="true"></span><span><strong>●</strong> No report; availability unknown</span></div>
-            <div><span class="lot-pin-legend" aria-hidden="true"></span><span>Lot pin: any permit; Full reports hidden</span></div>
+            <div><span class="lot-pin-legend" aria-hidden="true"></span><span>Closest eligible lots; time shown in pins</span></div>
             <div><span class="recommended-swatch" aria-hidden="true"></span><span><strong>Double outline</strong> Recommended lot</span></div>
           </div>
         </section>
@@ -130,7 +131,7 @@
           <div id="google-map" aria-label="Interactive BYU campus map" hidden></div>
           <div id="map-artwork">
             <img id="campus-map-image" src="sources/byu-parking-map.png" alt="BYU campus parking map showing numbered parking lots" />
-            <div id="lot-map-pins" aria-label="Lots not reported Full"></div>
+            <div id="lot-map-pins" aria-label="Closest available permit-eligible lots"></div>
             <span id="map-highlight" hidden aria-live="polite"></span>
           </div>
           <p id="lot-pin-status" class="lot-pin-status" role="status"></p>
@@ -181,10 +182,11 @@
 
         <div id="route-status" class="placeholder-notice" role="status">
           <strong>Directions</strong>
-          <p>Choose an eligible lot. Walking routes appear when a destination and Google Maps are available.</p>
+          <p>Enter a destination for direct Google Maps directions. Select an eligible lot for lot-specific routes and walking estimates.</p>
         </div>
 
         <div class="direction-actions" aria-label="Directions">
+          <a id="direct-directions" class="secondary-button disabled-link" aria-disabled="true">Current location to destination</a>
           <a id="lot-directions" class="secondary-button disabled-link" aria-disabled="true">Directions to lot</a>
           <a id="walking-directions" class="secondary-button disabled-link" aria-disabled="true">Walking to destination</a>
         </div>

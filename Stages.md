@@ -40,14 +40,14 @@ Important rules to model include:
 
 ## Stage 4 — Google Maps routes and ranking
 
-For eligible lots and a provided destination, request Google Maps walking directions and order suggestions by Google's returned duration. Keep directions from the user's current location to a selected lot separate from the walk from that lot to the destination.
+For eligible lots and a provided destination, request Google Maps walking directions and order suggestions by Google's returned walking distance, shortest first. Keep directions from the user's current location to a selected lot separate from the walk from that lot to the destination.
 
 The page's Google Maps setup accepts a browser API key for the current page; restrict the key to the deployed site and enable the required Google Maps APIs. Route requests use lot addresses where supplied and otherwise ask Google Maps to resolve the mapped lot number. Keep Google-returned distance and duration values; if Maps or a route is unavailable, state that explicitly instead of estimating.
 
 **Check before moving on**
 - For lot 56 to the Harold B. Lee Library, compare the returned distance (about 1/2 mile) and duration (about 12 minutes) with the reference case in `spec.md`; display the actual returned values with units.
 - Test route failures and verify no straight-line distance or locally calculated walking speed is substituted.
-- With no destination, show eligible lots without a walking-time ranking.
+- With no destination, show eligible lots without a distance ranking.
 
 ## Stage 5 — User fullness reports
 

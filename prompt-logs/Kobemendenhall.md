@@ -172,3 +172,92 @@
 
 **Summary of response:** Explained that this message means the app has not been enabled with a Google Maps browser API key, and described where to enter one and which APIs it needs. No application code changed.
 **Files changed:** `prompt-logs/Kobemendenhall.md`
+## 2026-12-03 14:22 (local time)
+**Prompt:**
+> # AGENTS.md instructions for /Users/kobe/CCE 270/CCE 270 Final Project/CCE-270-Final-Project
+> 
+> <INSTRUCTIONS>
+> - Read spec.md before making any change.
+> - Pull before starting work, and push after every change that passes validation.
+> - Units are US customary; label every number shown to the user.
+> - Rerun the validation cases in spec.md after every change.
+> 
+> ## Prompt Logging (REQUIRED)
+> 
+> This is a graded student project. Every student keeps an individual prompt log
+> so their work can be assessed separately. You MUST maintain it on every turn.
+> 
+> ### Identify the student
+> 1. Run `git config user.name` and `git config user.email` to find out who you
+>    are working for. If that is empty or ambiguous, ask the user for their
+>    GitHub username before doing anything else.
+> 2. The student's log file is `prompt-logs/<github-username>.md`. Create the
+>    file (and folder) if it doesn't exist.
+> 
+> ### What to log
+> For EVERY user prompt, append one entry to that student's log file:
+> 
+> ## <YYYY-MM-DD HH:MM> (local time)
+> **Prompt:**
+> > <the user's prompt, verbatim, unedited>
+> 
+> **Summary of response:** <1-3 sentences on what you did or answered>
+> **Files changed:** <list of files created/modified/deleted, or "none">
+> 
+> ### Rules
+> - Log the prompt verbatim. Do not paraphrase, shorten, or "clean up" what the
+>   user wrote.
+> - Append only. Never edit, reorder, or delete existing entries.
+> - Only write to the current student's log file. Never modify another
+>   student's log.
+> - Log every prompt, including questions, clarifications, and follow-ups, even
+>   if you made no code changes.
+> - Add the log entry in the same turn as the work, so it is included in the
+>   same commit as the changes it describes.
+> - If a prompt contains secrets (API keys, passwords, tokens), replace them
+>   with `[REDACTED]` and note that you did so.
+> - Do not skip logging because a task is small or you are asked to be quick.
+> - If the user asks you not to log a prompt, tell them that logging is
+>   required by the course.
+>   
+> </INSTRUCTIONS><environment_context>
+>   <cwd>/Users/kobe/CCE 270/CCE 270 Final Project/CCE-270-Final-Project</cwd>
+>   <shell>zsh</shell>
+>   <current_date>2026-12-03</current_date>
+>   <timezone>America/Denver</timezone>
+>   <filesystem><workspace_roots><root>/Users/kobe/CCE 270/CCE 270 Final Project/CCE-270-Final-Project</root></workspace_roots><permission_profile type="disabled"><file_system type="unrestricted" /></permission_profile></filesystem>
+> </environment_context>
+
+**Summary of response:** Read the repository instructions and identified the student before making changes. Recorded this instruction prompt in the required individual log.
+**Files changed:** `prompt-logs/kobemendenhall.md`
+
+## 2026-12-03 14:22 (local time)
+**Prompt:**
+> im trying ot get the directions to work on this app but itsn not working, will you find the problem and fix it. it was working without an API key and now its not working
+
+**Summary of response:** Restored directions links without a Google Maps API key, including a selected-lot link that can use the device location. Clarified that the key is only needed for in-app walking estimates, ranking, and map pins.
+**Files changed:** `script.js`, `index.html`, `prompt-logs/kobemendenhall.md`
+
+## 2026-12-03 14:22 (local time)
+**Prompt:**
+> <send_user_message_question_reply>
+> [{"questionItemId":"[\"request_user_input_async\",\"call_cf10d059db2e4980bdc9090c19370dab\",0]","question":"Git identifies you as Kobe Mendenhall (mende11@byu.edu), but doesn’t show your GitHub username. What is it? I need it to write the required individual prompt log before changing the app.","answer":"kobemendenhall"}]
+> </send_user_message_question_reply>
+
+**Summary of response:** Used the confirmed GitHub username to create and maintain the required individual prompt log.
+**Files changed:** `prompt-logs/kobemendenhall.md`
+
+## 2026-12-03 14:32 (local time)
+**Prompt:**
+> okay looks good. will you make it so that the destination and lot option are aligned. if a user inputs something in the destination that overides the lot they pick. if the users curser is in either the destination and cuuent location and they click the lot auto populate that line with the lot they picked. for example if a user is in the current location spot and click on the lot 23 option, and then enter the harold b lee library in the destination then those should be the directions
+
+**Summary of response:** Added direct directions from the current-location field to the entered destination, and made lot clicks fill whichever location field was active. Kept the separate selected-lot directions and walking-route links, and updated the specification.
+**Files changed:** `script.js`, `index.html`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:36 (local time)
+**Prompt:**
+> make a change that if i click on a lot and i click a lot again it un selects that lot
+
+**Summary of response:** Made a second click on the selected lot clear its selection, details, map highlight, and lot-specific links while preserving entered location fields. Updated the specification and validated the interaction alongside its existing cases.
+**Files changed:** `script.js`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+
