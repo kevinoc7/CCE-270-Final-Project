@@ -329,7 +329,7 @@ function renderLotCards() {
       const secondRoute = routes.get(second.number);
       if (firstRoute && !firstRoute.error && (!secondRoute || secondRoute.error)) return -1;
       if ((!firstRoute || firstRoute.error) && secondRoute && !secondRoute.error) return 1;
-      return (firstRoute?.durationSeconds ?? Infinity) - (secondRoute?.durationSeconds ?? Infinity);
+      return (firstRoute?.distanceMeters ?? Infinity) - (secondRoute?.distanceMeters ?? Infinity);
     });
   }
 
@@ -377,7 +377,7 @@ function renderLotCards() {
     const summary = document.createElement("span");
     summary.className = "recommendation";
     if (isRecommended) {
-      summary.textContent = "Recommended: shortest Google Maps walk";
+      summary.textContent = "Recommended: shortest Google Maps walking distance";
     } else if (route && !route.error) {
       summary.textContent = `${formatDistance(route.distanceMeters)} · ${formatDuration(route.durationSeconds)} walk`;
     } else if (destinationEntered && route?.error) {
@@ -604,7 +604,7 @@ async function routeEligibleLots() {
   if (directionsRenderer) directionsRenderer.set("directions", null);
 
   if (!destinationValue) {
-    updateRouteStatus("No destination entered. Showing all eligible lots without a walking-time ranking.");
+    updateRouteStatus("No destination entered. Showing all eligible lots without a distance ranking.");
     renderLotCards();
     renderSelectedLot();
     return;

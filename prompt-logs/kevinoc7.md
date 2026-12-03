@@ -217,3 +217,17 @@
 
 **Summary of response:** I found the app sorts by Google Maps walking duration only when a destination and Google Maps browser API key are available; without a key, it cannot route or rank. Because “closest” could mean shortest distance rather than fastest walking time, I asked which ranking the user wants.
 **Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:36 (local time)
+**Prompt:**
+> ranking_basis=distance, maps_key_status=unsure
+
+**Summary of response:** Updated eligible-lot ordering to use Google Maps walking distance, shortest first, and updated the spec, stage guidance, recommendation label, and no-destination status text. Synthetic browser checks confirmed distance order overrides time order; live ranking still requires a Google Maps browser API key, which is not enabled.
+**Files changed:** `script.js`, `spec.md`, `Stages.md`, `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:37 (local time)
+**Prompt:**
+> ranking_basis=distance, maps_key_status=unsure
+
+**Summary of response:** Confirmed the selected ranking is shortest Google Maps walking distance. The browser test preserved source order without a destination and ranked synthetic routes by distance rather than duration; live Google Maps ranking remains unavailable until a browser API key is enabled.
+**Files changed:** `script.js`, `spec.md`, `Stages.md`, `prompt-logs/kevinoc7.md`

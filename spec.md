@@ -15,9 +15,9 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 - Determine which lots match the user's parking permit using the campus parking map's lot and permit information.
 - If a destination is provided, request a walking route from each suggested lot to the destination using Google Maps walking directions. Use Google Maps' route distance and estimated walking duration; do not substitute straight-line distance or calculate a walking speed.
 - Resolve numbered parking-lot destinations within BYU Provo. Use the same resolved destination for in-app walking routes and Google Maps directions links.
-- Suggest permit-eligible lots ordered by estimated walking duration. Show the latest fullness report as information for the user, not as a guarantee that a space is available.
+- Suggest permit-eligible lots ordered by Google Maps walking distance, shortest first. Show the latest fullness report as information for the user, not as a guarantee that a space is available.
 - Use the user's current location as the origin for directions to the selected parking lot. Walking estimates to the destination start at the parking lot, not at the user's current location.
-- Show all lots when no destination is provided; do not rank them by walking duration.
+- Show all lots when no destination is provided; do not rank them by distance.
 
 ## Outputs
 - A campus map based on `sources/byu parking.pdf`, with lot numbers and permit categories, and permit/time rules from `sources/parking rules.pdf`.
@@ -34,7 +34,7 @@ The opening screen shows the BYU campus parking map, permit selector, current-lo
 - Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
 - Entering "Lot 23" as the destination resolves it to BYU in Provo, and the in-app route and Google Maps walking link use the same resolved location.
 - With the current-location field active, clicking Lot 23 fills it with BYU Lot 23. Entering the Harold B. Lee Library as the destination opens direct walking directions from Lot 23 to the library. Clicking a lot while the destination field is active fills that field instead.
-- With no destination entered, show all lots and do not display a walking-time ranking.
+- With no destination entered, show all lots and do not rank them by distance.
 - After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
 - Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
 
@@ -49,7 +49,7 @@ Do not calculate routes or walking speed independently of Google Maps walking di
 
 ## Screens
 - The opening screen shows the campus parking map and asks for a permit type and current location. Destination entry is optional.
-- When a destination is entered, show suggested permit-compatible lots ordered by Google Maps walking duration. Without a destination, show all lots.
+- When a destination is entered, show suggested permit-compatible lots ordered by Google Maps walking distance, shortest first. Without a destination, show all lots.
 - Selecting a lot shows its fullness report, walking route details when a destination is available, and directions links to Google Maps.
 - Provide a control for users to report a lot's fullness when they arrive.
 
