@@ -140,3 +140,20 @@
 
 **Summary of response:** I traced report saving and search rendering and found that reports currently persist only in the submitting browser's local storage, so they cannot appear to other users or devices. I asked which shared backend to target before implementing cross-user persistence.
 **Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 13:51 (local time)
+**Prompt:**
+> storage=supabase, api_url=
+
+**Summary of response:** I used the requested Supabase backend choice to proceed with shared cross-user fullness reports and configuration/setup support.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:00 (local time)
+**Prompt:**
+> what is the background command
+
+**Summary of response:** I explained that the running command is a temporary local HTTP server used to preview and test HolySpot in the browser, bound to localhost, and said I would stop it after validation.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+**Implementation completion update for the Supabase selection response:** Added shared report reads/submissions with search-time refresh, Supabase table/RLS setup, and project configuration guidance.
+**Additional files changed in that response:** `script.js`, `index.html`, `Stages.md`, `spec.md`, `supabase-config.js`, `supabase-schema.sql`

@@ -8,6 +8,7 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 - Current location, entered by the user or shared through browser location permission.
 - Destination, entered as a place/address or selected by dropping a pin. This is optional.
 - Lot fullness report, submitted by a user as they arrive at a lot. Choose one: Lots of spaces, Some spaces, Nearly full, or Full.
+- Supabase project URL and publishable key configured in `supabase-config.js` for shared reports.
 
 ## Calculations
 - Determine which lots match the user's parking permit using the campus parking map's lot and permit information.
@@ -18,7 +19,7 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 
 ## Outputs
 - A campus map based on `sources/byu parking.pdf`, with lot numbers and permit categories, and permit/time rules from `sources/parking rules.pdf`.
-- For a selected lot, show its latest fullness report and when it was submitted. Show "No report" when none exists; do not imply that a report guarantees current availability.
+- For a selected lot, show its latest shared fullness report and when it was submitted. Show "No report" when none exists; show "Status unavailable" if the shared backend cannot be reached. Do not imply that a report guarantees current availability.
 - When a destination is provided, show Google Maps walking distance in miles, or feet for distances below 1/4 mile, and estimated walking time in minutes.
 - Distinguish permit categories, fullness reports, and recommended lots visually; include a text/icon legend so meaning does not depend on color alone.
 - Show the pedestrian route on the map when available and provide a link to open the walking directions in Google Maps. Provide a separate Google Maps directions link from the user's current location to the selected lot.
@@ -30,6 +31,7 @@ The opening screen shows the BYU campus parking map, permit selector, current-lo
 - Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
 - With no destination entered, show all lots and do not display a walking-time ranking.
 - After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
+- Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
 
 ## Out of scope
 Do not calculate routes or walking speed independently of Google Maps walking directions. Do not claim that a user-reported fullness status is a live or guaranteed count of available spaces. Users submit fullness reports themselves; automatic arrival detection is not required.
