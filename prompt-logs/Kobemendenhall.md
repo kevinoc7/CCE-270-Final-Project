@@ -164,3 +164,11 @@
 
 **Summary of response:** Confirmed the message indicates successful route lookups, not an error. Reworded it to state that routes are ready and direct users to select a lot to view its route and open directions; a browser-mocked check verified the updated message and lot-selection flow.
 **Files changed:** `script.js`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:16 (local time)
+**Prompt:**
+> this is the error i got
+> **Directions**Google Maps is not enabled. Add a browser API key in Google Maps setup to request walking routes.
+
+**Summary of response:** Explained that this message means the app has not been enabled with a Google Maps browser API key, and described where to enter one and which APIs it needs. No application code changed.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
