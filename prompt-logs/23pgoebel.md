@@ -134,3 +134,12 @@
 
 **Summary of response:** I checked for remote changes and confirmed `main` was already up to date.
 **Files changed:** `prompt-logs/23pgoebel.md`
+
+## 2026-12-03 13:51 (local time)
+**Prompt:**
+> Add a feature that shows a pin on the map where any available lots are at (permit type does not matter) and when they click on the pin they can see what type of lot it is and what permit you need and  if it is available. If a lot is full do not put a pin on the map
+>
+> Drop pin for current location and destination and or tell it what lot you are at
+
+**Summary of response:** I pulled the latest repository and reviewed the map, lot coordinates, and fullness-report flow. I asked how lots without a fullness report should be treated when displaying availability pins before implementing the feature.
+**Files changed:** `prompt-logs/23pgoebel.md`
