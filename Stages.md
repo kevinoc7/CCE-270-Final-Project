@@ -51,11 +51,11 @@ The page's Google Maps setup accepts a browser API key for the current page; res
 
 ## Stage 5 — User fullness reports
 
-Allow users to submit Lots of spaces, Some spaces, Nearly full, or Full for a lot. Show the latest report and its submission time. Reports currently persist in the submitting browser's local storage; cross-user synchronization would require a shared backend.
+Allow users to submit Lots of spaces, Some spaces, Nearly full, or Full for a lot. Store reports in Supabase so later searches from other browsers can show the latest status and submission time. Configure the project URL and publishable/anon key in [supabase-config.js](./supabase-config.js), and run [supabase-schema.sql](./supabase-schema.sql) in the Supabase SQL editor. Never put a Supabase `service_role` key in this browser app.
 
 **Check before moving on**
-- Verify every status can be submitted and remains visible after reload.
-- Lots without reports show “No report.”
+- Verify every status can be submitted and remains visible after reload and from a separate browser.
+- Lots without reports show “No report”; if the backend cannot be reached, show that report status is unavailable.
 - The display does not present user reports as live or guaranteed availability.
 
 ## Stage 6 — Integrated acceptance and usability

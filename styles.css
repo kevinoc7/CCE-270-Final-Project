@@ -421,6 +421,7 @@ body {
   left: 0.6rem;
   bottom: 0.6rem;
   z-index: 3;
+  pointer-events: none;
   max-width: calc(100% - 1.2rem);
   margin: 0;
   border: 1px solid var(--border);
@@ -484,8 +485,13 @@ body {
 }
 
 .lot-status,
+.report-time,
 .recommendation {
   font-size: 0.78rem;
+}
+
+.report-time {
+  color: var(--muted);
 }
 
 .recommendation {

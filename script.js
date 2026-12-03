@@ -6,7 +6,6 @@ const fullnessLabels = {
   nearly: "Nearly full",
   full: "Full",
 };
-const reportStorageKey = "holyspot-fullness-reports";
 const sourceData = window.HOLYSPOT_LOT_DATA;
 const eligibilityApi = window.HolySpotEligibility;
 const dailyReports = window.HolySpotDailyReports;
@@ -51,7 +50,8 @@ const routeStatus = document.querySelector("#route-status");
 const lotDirections = document.querySelector("#lot-directions");
 const walkingDirections = document.querySelector("#walking-directions");
 
-let reports = loadReports();
+let reports = {};
+let reportsAvailable = false;
 let eligibleLots = [];
 let selectedLot = null;
 let routes = new Map();
@@ -65,6 +65,7 @@ let destinationMarker = null;
 let mapMarkerRequest = 0;
 let pinDropMode = null;
 let routeRequestId = 0;
+let reportRequestId = 0;
 
 if (parkingDate) {
   const now = new Date();
@@ -72,36 +73,121 @@ if (parkingDate) {
   parkingDate.value = local.toISOString().slice(0, 16);
 }
 
-function loadReports() {
-  try {
-    const saved = window.localStorage.getItem(reportStorageKey);
-    if (!saved) return {};
-    const parsed = JSON.parse(saved);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("Saved fullness reports have an invalid format.");
-    }
-
-    const validReports = Object.fromEntries(
-      Object.entries(parsed).filter(([, report]) =>
-        report &&
-        Object.prototype.hasOwnProperty.call(fullnessLabels, report.status) &&
-        typeof report.submittedAt === "string" &&
-        !Number.isNaN(Date.parse(report.submittedAt))
-      ),
-    );
-    const currentReports = dailyReports.keepCurrentDayReports(validReports);
-    if (Object.keys(currentReports).length !== Object.keys(validReports).length) {
-      if (Object.keys(currentReports).length) {
-        window.localStorage.setItem(reportStorageKey, JSON.stringify(currentReports));
-      } else {
-        window.localStorage.removeItem(reportStorageKey);
-      }
-    }
-    return currentReports;
-  } catch (error) {
-    reportStatus.textContent = `Unable to load saved reports: ${error.message}`;
-    return {};
+function getSupabaseSettings() {
+  const config = window.HOLYSPOT_SUPABASE_CONFIG || {};
+  if (!config.url || !config.anonKey) {
+    throw new Error("Set the Supabase project URL and publishable key in supabase-config.js.");
   }
+
+  let projectUrl;
+  try {
+    projectUrl = new URL(config.url);
+  } catch {
+    throw new Error("The Supabase project URL in supabase-config.js is invalid.");
+  }
+  if (projectUrl.protocol !== "https:" && projectUrl.protocol !== "http:") {
+    throw new Error("The Supabase project URL must use HTTP or HTTPS.");
+  }
+
+  return { projectUrl: projectUrl.origin, anonKey: config.anonKey };
+}
+
+async function requestSupabaseReports(method, query, body) {
+  const { projectUrl, anonKey } = getSupabaseSettings();
+  const endpoint = new URL("/rest/v1/lot_reports", projectUrl);
+  Object.entries(query).forEach(([key, value]) => endpoint.searchParams.set(key, value));
+
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${anonKey}`,
+    Accept: "application/json",
+  };
+  if (body) {
+    headers["Content-Type"] = "application/json";
+    headers.Prefer = "return=representation";
+  }
+
+  const response = await fetch(endpoint, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(
+      `Supabase request failed (HTTP status ${response.status})${detail ? `: ${detail}` : "."}`,
+    );
+  }
+
+  const reportsResponse = await response.json();
+  if (!Array.isArray(reportsResponse)) {
+    throw new Error("Supabase returned an invalid fullness report response.");
+  }
+  return reportsResponse;
+}
+
+function parseReportRecord(record) {
+  if (
+    !record ||
+    !Number.isInteger(record.lot_number) ||
+    !Object.prototype.hasOwnProperty.call(fullnessLabels, record.status) ||
+    typeof record.submitted_at !== "string" ||
+    Number.isNaN(Date.parse(record.submitted_at)) ||
+    typeof record.report_date !== "string"
+  ) {
+    throw new Error("Supabase returned a fullness report with an invalid format.");
+  }
+  return {
+    lotNumber: record.lot_number,
+    status: record.status,
+    submittedAt: record.submitted_at,
+    reportDate: record.report_date,
+  };
+}
+
+async function loadReports() {
+  const today = dailyReports.localDateKey(new Date());
+  const rows = await requestSupabaseReports("GET", {
+    select: "lot_number,status,submitted_at,report_date",
+    report_date: `eq.${today}`,
+    order: "submitted_at.desc",
+  });
+  const currentReports = {};
+  rows.forEach((row) => {
+    const report = parseReportRecord(row);
+    const key = String(report.lotNumber);
+    if (!currentReports[key] && report.reportDate === today) {
+      currentReports[key] = report;
+    }
+  });
+  return dailyReports.keepCurrentDayReports(currentReports);
+}
+
+async function refreshReports() {
+  const requestId = ++reportRequestId;
+  reportsAvailable = false;
+  reportStatus.textContent = "Refreshing shared fullness reports…";
+  renderLotMapPins();
+  renderLotCards();
+  renderSelectedLot();
+
+  try {
+    const latestReports = await loadReports();
+    if (requestId !== reportRequestId) return false;
+    reports = latestReports;
+    reportsAvailable = true;
+    reportStatus.textContent = "Shared fullness reports are up to date.";
+  } catch (error) {
+    if (requestId !== reportRequestId) return false;
+    reports = {};
+    reportsAvailable = false;
+    reportStatus.textContent = `Unable to load shared fullness reports: ${error.message}`;
+  }
+
+  renderLotMapPins();
+  renderLotCards();
+  renderSelectedLot();
+  return reportsAvailable;
 }
 
 function getLotLabel(lot) {
@@ -176,7 +262,8 @@ function formatDuration(seconds) {
 }
 
 function fullnessText(report) {
-  return report ? `● ${fullnessLabels[report.status]}` : "No report";
+  if (report) return `● ${fullnessLabels[report.status]}`;
+  return reportsAvailable ? "No report" : "Status unavailable";
 }
 
 function getLotType(lot) {
@@ -247,6 +334,10 @@ function getLotAvailability(report) {
 function renderLotMapPins() {
   const unlocatedLots = [];
   lotMapPins.replaceChildren();
+  if (!reportsAvailable) {
+    lotPinStatus.textContent = "Lot pins are hidden until shared fullness reports are available.";
+    return;
+  }
 
   sourceData.lots.forEach((lot) => {
     const report = getReport(lot);
@@ -317,6 +408,7 @@ function renderLotCards() {
     const report = getReport(lot);
     const route = routes.get(lot.number);
     const isRecommended = recommendedLot && lot.number === recommendedLot.number;
+    const reportTime = report ? document.createElement("span") : null;
     button.type = "button";
     button.className = `lot-card${isRecommended ? " recommended" : ""}${selectedLot?.number === lot.number ? " active" : ""}`;
     button.setAttribute("aria-pressed", String(selectedLot?.number === lot.number));
@@ -329,6 +421,11 @@ function renderLotCards() {
     const fullness = document.createElement("span");
     fullness.className = `lot-status${report ? ` fullness-${report.status}` : ""}`;
     fullness.textContent = fullnessText(report);
+
+    if (reportTime) {
+      reportTime.className = "report-time";
+      reportTime.textContent = `Last reported: ${formatReportTime(report.submittedAt)}`;
+    }
 
     const summary = document.createElement("span");
     summary.className = "recommendation";
@@ -344,7 +441,9 @@ function renderLotCards() {
       summary.textContent = lot.special.length ? lot.special.join(", ") : "Permit eligible";
     }
 
-    button.append(number, fullness, summary);
+    button.append(number, fullness);
+    if (reportTime) button.appendChild(reportTime);
+    button.appendChild(summary);
     button.addEventListener("click", () => selectLot(lot));
     lotStrip.appendChild(button);
   });
@@ -358,9 +457,9 @@ function renderSelectedLot() {
     requiredPermitsDetail.textContent = "Not selected";
     walkingDistance.textContent = "Not available";
     walkingTime.textContent = "Not available";
-    reportDetail.textContent = "No report";
+    reportDetail.textContent = reportsAvailable ? "No report" : "Status unavailable";
     selectedFullness.className = "status-pill";
-    selectedFullness.textContent = "No report";
+    selectedFullness.textContent = reportsAvailable ? "No report" : "Status unavailable";
     setAnchor(lotDirections, null);
     setAnchor(walkingDirections, null);
     if (directionsRenderer) directionsRenderer.set("directions", null);
@@ -376,7 +475,9 @@ function renderSelectedLot() {
   requiredPermitsDetail.textContent = getRequiredPermits(selectedLot);
   walkingDistance.textContent = route && !route.error ? formatDistance(route.distanceMeters) : "Not available";
   walkingTime.textContent = route && !route.error ? formatDuration(route.durationSeconds) : "Not available";
-  reportDetail.textContent = report ? `${fullnessLabels[report.status]} — ${formatReportTime(report.submittedAt)}` : "No report";
+  reportDetail.textContent = report
+    ? `${fullnessLabels[report.status]} — ${formatReportTime(report.submittedAt)}`
+    : reportsAvailable ? "No report" : "Status unavailable";
   selectedFullness.className = `status-pill${report ? ` fullness-${report.status}` : ""}`;
   selectedFullness.textContent = fullnessText(report);
   updateDirectionsLinks();
@@ -542,7 +643,7 @@ function clearEligibility(message) {
   renderSelectedLot();
 }
 
-function renderEligibility() {
+async function renderEligibility() {
   const permit = permitSelect.value;
   if (!permit) {
     clearEligibility("Select a permit and date to check eligibility.");
@@ -554,6 +655,8 @@ function renderEligibility() {
     clearEligibility("Enter a valid parking date and time.");
     return;
   }
+
+  await refreshReports();
 
   const result = eligibilityApi.getEligibility(sourceData, {
     permit,
@@ -736,7 +839,7 @@ function enableGoogleMaps() {
   }, 15000);
 }
 
-function saveReport() {
+async function saveReport() {
   if (!selectedLot) {
     reportStatus.textContent = "Select an eligible lot before submitting a report.";
     return;
@@ -747,26 +850,38 @@ function saveReport() {
     return;
   }
 
-  const nextReports = {
-    ...reports,
-    [String(selectedLot.number)]: {
-      status: checked.value,
-      submittedAt: new Date().toISOString(),
-      reportDate: dailyReports.localDateKey(new Date()),
-    },
-  };
+  reportRequestId += 1;
+  submitReport.disabled = true;
+  reportStatus.textContent = "Submitting shared fullness report…";
   try {
-    window.localStorage.setItem(reportStorageKey, JSON.stringify(nextReports));
+    const rows = await requestSupabaseReports(
+      "POST",
+      { select: "lot_number,status,submitted_at,report_date" },
+      {
+        lot_number: selectedLot.number,
+        status: checked.value,
+        report_date: dailyReports.localDateKey(new Date()),
+      },
+    );
+    if (!rows.length) {
+      throw new Error("Supabase did not confirm the submitted report.");
+    }
+    const report = parseReportRecord(rows[0]);
+    reports = { ...reports, [String(report.lotNumber)]: report };
+    if (reportsAvailable) {
+      reportStatus.textContent =
+        "Report saved and shared. It is user-submitted, not a live availability guarantee.";
+      renderLotMapPins();
+      renderSelectedLot();
+      renderLotCards();
+    } else {
+      await refreshReports();
+    }
   } catch (error) {
-    reportStatus.textContent = `Unable to save this report in this browser: ${error.message}`;
-    return;
+    reportStatus.textContent = `Unable to save the shared report: ${error.message}`;
+  } finally {
+    submitReport.disabled = false;
   }
-
-  reports = nextReports;
-  reportStatus.textContent = "Report saved in this browser. It is user-submitted, not a live availability guarantee.";
-  renderLotMapPins();
-  renderSelectedLot();
-  renderLotCards();
 }
 
 checkEligibility.addEventListener("click", renderEligibility);
@@ -829,25 +944,10 @@ if (sourceData) {
   renderLotMapPins();
 }
 
-function resetReportsAtMidnight() {
-  reports = {};
-  try {
-    window.localStorage.removeItem(reportStorageKey);
-    reportStatus.textContent = "Daily fullness reports cleared at 12:00 AM local time. Lots show “No report” until updated.";
-  } catch (error) {
-    reportStatus.textContent = `Reports expired at midnight but could not be cleared from this browser: ${error.message}`;
-  }
-  renderLotMapPins();
-  renderLotCards();
-  renderSelectedLot();
-  window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
+function refreshReportsAtMidnight() {
+  refreshReports();
+  window.setTimeout(refreshReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
 }
 
-window.setTimeout(resetReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
-window.addEventListener("storage", (event) => {
-  if (event.key !== reportStorageKey) return;
-  reports = loadReports();
-  renderLotMapPins();
-  renderLotCards();
-  renderSelectedLot();
-});
+refreshReports();
+window.setTimeout(refreshReportsAtMidnight, dailyReports.millisecondsUntilMidnight());
