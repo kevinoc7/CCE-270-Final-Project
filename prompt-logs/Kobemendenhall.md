@@ -85,6 +85,20 @@
 **Summary of response:** I confirmed Stage 2 was fully implemented and published, and I added this completion reminder to the required prompt log. I will publish the log entry, then mark the task complete.
 **Files changed:** `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 13:13 (local time)
+**Prompt:**
+> okay build stage 3
+
+**Summary of response:** I am implementing the deterministic Stage 3 permit and time eligibility engine, UI controls, and fixed-clock test cases for overnight, housing, visitor, CFSL, and seasonal rules.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 13:13 (local time)
+**Prompt:**
+> okay build stage 3
+
+**Summary of response:** Completed Stage 3 by adding the deterministic eligibility engine and UI controls for fixed date/time, season, and housing context. Fixed-clock tests passed for the overnight boundaries, B/C/D housing rules, visitor lots, spring/summer exclusions, Lot 29, and Lot 37.
+**Files changed:** `eligibility.js`, `index.html`, `script.js`, `prompt-logs/Kobemendenhall.md`
+
 ## 2026-12-01 14:43 (local time)
 **Prompt:**
 > commit and push changes

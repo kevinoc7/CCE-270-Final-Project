@@ -23,6 +23,7 @@
           <select id="permit" name="permit">
             <option value="">Select a permit</option>
             <option value="A">A</option>
+            <option value="AA">AA</option>
             <option value="G">G</option>
             <option value="Y">Y</option>
             <option value="B">B</option>
@@ -30,8 +31,35 @@
             <option value="D">D</option>
             <option value="U">U</option>
             <option value="V">V</option>
-            <option value="Visitor">Visitor</option>
+            <option value="O">O</option>
+            <option value="PC">PC</option>
+            <option value="X">X</option>
+            <option value="YM">YM</option>
+            <option value="YV">YV</option>
+            <option value="EV">EV</option>
+            <option value="service">Service</option>
+            <option value="disability">Disability</option>
+            <option value="cfsl">CFSL</option>
+            <option value="motorcycle">Motorcycle</option>
           </select>
+
+          <label for="parking-date">Date and time</label>
+          <input id="parking-date" type="datetime-local" />
+
+          <label for="season">Enforcement period</label>
+          <select id="season">
+            <option value="regular">Fall/Winter or regular</option>
+            <option value="spring-summer">Spring/Summer</option>
+            <option value="academic-break">Academic break</option>
+            <option value="commencement">Commencement/Convocation</option>
+            <option value="weekend-holiday">Weekend/holiday</option>
+            <option value="finals">Finals/Reading days</option>
+          </select>
+
+          <label for="housing"><input id="housing" type="checkbox" /> On-campus housing resident</label>
+
+          <button id="check-eligibility" type="button" class="primary-button" style="width: 100%; margin-top: 0.75rem;">Check eligible lots</button>
+          <p id="eligibility-status" class="helper" role="status">Select a permit and date to check eligibility.</p>
         </section>
 
         <section class="control-section" aria-labelledby="location-heading">
@@ -155,6 +183,7 @@
     </main>
 
     <script src="lot-data.js"></script>
+    <script src="eligibility.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
