@@ -155,3 +155,12 @@
 
 **Summary of response:** Numbered-lot destinations now search for the specific BYU lot in Provo and reject results that do not verify the lot and city. In-app walking routes and Google Maps links use the same geocoded coordinates; browser-mocked checks confirmed Lot 23 behavior and the existing no-destination and distance/time displays.
 **Files changed:** `script.js`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:13 (local time)
+**Prompt:**
+> I got this error with the directions
+>
+> **Directions**Google Maps returned walking routes for 13 of 13 eligible lots. Results are ordered by Google's estimated walking duration; unavailable routes are not estimated.
+
+**Summary of response:** Confirmed the message indicates successful route lookups, not an error. Reworded it to state that routes are ready and direct users to select a lot to view its route and open directions; a browser-mocked check verified the updated message and lot-selection flow.
+**Files changed:** `script.js`, `prompt-logs/Kobemendenhall.md`

@@ -628,11 +628,17 @@ async function routeEligibleLots() {
   const foundRoutes = [...routes.values()].filter((route) => !route.error).length;
   renderLotCards();
   renderSelectedLot();
-  updateRouteStatus(
-    foundRoutes
-      ? `Google Maps returned walking routes for ${foundRoutes} of ${eligibleLots.length} eligible lots. Results are ordered by Google's estimated walking duration; unavailable routes are not estimated.`
-      : "Google Maps could not find a walking route for these lots and destination. No distance or time was estimated.",
-  );
+  if (!foundRoutes) {
+    updateRouteStatus(
+      "Google Maps could not find a walking route for these lots and destination. No distance or time was estimated.",
+    );
+    return;
+  }
+
+  const routeMessage = foundRoutes === eligibleLots.length
+    ? `Google Maps walking routes are ready for all ${eligibleLots.length} eligible lots. Select a lot to view its route and open directions.`
+    : `Google Maps walking routes are ready for ${foundRoutes} of ${eligibleLots.length} eligible lots. Select a lot to view its route; other lots have no walking-time estimate.`;
+  updateRouteStatus(routeMessage);
 }
 
 function initializeGoogleMaps() {
