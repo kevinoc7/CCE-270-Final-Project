@@ -157,3 +157,10 @@
 
 **Implementation completion update for the Supabase selection response:** Added shared report reads/submissions with search-time refresh, Supabase table/RLS setup, and project configuration guidance.
 **Additional files changed in that response:** `script.js`, `index.html`, `Stages.md`, `spec.md`, `supabase-config.js`, `supabase-schema.sql`
+
+## 2026-12-03 14:08 (local time)
+**Prompt:**
+> open the app in a browser
+
+**Summary of response:** Opened HolySpot in the integrated browser and confirmed its parking search interface loaded.
+**Files changed:** `prompt-logs/kevinoc7.md`
