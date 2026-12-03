@@ -178,3 +178,14 @@
 
 **Summary of response:** The user needs help creating/configuring a Supabase project and has no project URL or publishable key to connect the app. I will provide the setup steps and explain how to finish the configuration.
 **Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:20 (local time)
+**Prompt:**
+> https://cqwhgptkxzuegslzvmir.supabase.co
+>
+> [REDACTED]
+>
+> (The publishable key was redacted from the prompt log.)
+
+**Summary of response:** I configured the supplied Supabase project URL and publishable key. The project responds, but its API reports that `public.lot_reports` is missing from the schema cache, so the SQL schema must be applied to this project before report reads and submissions can work.
+**Files changed:** `supabase-config.js`, `prompt-logs/kevinoc7.md`
