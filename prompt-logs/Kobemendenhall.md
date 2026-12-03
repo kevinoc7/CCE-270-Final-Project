@@ -41,6 +41,20 @@
 **Summary of response:** I updated the specification with current-location and destination inputs, Google Maps walking directions, destination-based lot suggestions, optional-destination behavior, user-submitted fullness reports, and validation cases. No application code was written.
 **Files changed:** `spec.md`, `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 13:04 (local time)
+**Prompt:**
+> review the stages.md and spec. md build the app one stage at a time, update me when each stage is completed.
+
+**Summary of response:** I pulled the repository, identified the student prompt log, and read the project specification and implementation stages. I am starting with Stage 1 and will complete and validate one stage before moving to the next.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 13:15 (local time)
+**Prompt:**
+> (Stage 1 implementation progress)
+
+**Summary of response:** Completed Stage 1 as a responsive static mockup with the campus map source, permit and location/destination controls, sample lot cards and details, distinct permit/fullness/recommended indicators, and a sample fullness report control. HTTP serving and source-map checks passed; JavaScript syntax validation could not run because Node.js is unavailable.
+**Files changed:** `index.html`, `styles.css`, `script.js`, `prompt-logs/Kobemendenhall.md`
+
 ## 2026-12-01 14:43 (local time)
 **Prompt:**
 > commit and push changes

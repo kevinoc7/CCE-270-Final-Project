@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HolySpot - BYU Parking</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">BYU Provo</p>
+        <h1>HolySpot</h1>
+      </div>
+      <p class="placeholder-badge">Mockup - sample data</p>
+    </header>
+
+    <main class="app-shell">
+      <aside class="controls-panel" aria-label="Parking search controls">
+        <section class="control-section" aria-labelledby="permit-heading">
+          <h2 id="permit-heading">Parking permit</h2>
+          <label for="permit">Permit type</label>
+          <select id="permit" name="permit">
+            <option value="">Select a permit</option>
+            <option value="A">A</option>
+            <option value="G">G</option>
+            <option value="Y">Y</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+            <option value="U">U</option>
+            <option value="V">V</option>
+            <option value="Visitor">Visitor</option>
+          </select>
+        </section>
+
+        <section class="control-section" aria-labelledby="location-heading">
+          <h2 id="location-heading">Location &amp; destination</h2>
+          <label for="current-location">Current location</label>
+          <div class="input-row">
+            <input id="current-location" type="text" placeholder="Enter address" />
+            <button id="use-location" class="icon-button" type="button" aria-label="Use my current location">
+              <span aria-hidden="true">◎</span>
+            </button>
+          </div>
+          <p id="location-status" class="helper" role="status">Location permission is not requested in this mockup.</p>
+
+          <label for="destination">Destination (optional)</label>
+          <div class="input-row">
+            <input id="destination" type="text" placeholder="Place or address" />
+            <button id="drop-pin" class="icon-button" type="button" aria-label="Drop a destination pin">
+              <span aria-hidden="true">◆</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="control-section" aria-labelledby="legend-heading">
+          <h2 id="legend-heading">Legend</h2>
+          <div class="legend">
+            <div><span class="permit-swatch permit-a" aria-hidden="true"></span><span><strong>A</strong> permit area</span></div>
+            <div><span class="permit-swatch permit-g" aria-hidden="true"></span><span><strong>G/Y</strong> permit areas</span></div>
+            <div><span class="fullness-swatch lots" aria-hidden="true"></span><span><strong>●</strong> Lots of spaces</span></div>
+            <div><span class="fullness-swatch some" aria-hidden="true"></span><span><strong>●</strong> Some spaces</span></div>
+            <div><span class="fullness-swatch nearly" aria-hidden="true"></span><span><strong>●</strong> Nearly full</span></div>
+            <div><span class="fullness-swatch full" aria-hidden="true"></span><span><strong>●</strong> Full</span></div>
+            <div><span class="recommended-swatch" aria-hidden="true"></span><span><strong>Double outline</strong> Recommended lot</span></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="map-column" aria-labelledby="map-heading">
+        <div class="map-toolbar">
+          <h2 id="map-heading">Campus parking map</h2>
+          <span class="placeholder-badge">Source map preview</span>
+        </div>
+        <div class="campus-map">
+          <object
+            data="sources/byu parking.pdf"
+            type="application/pdf"
+            aria-label="BYU campus parking map"
+          >
+            <p>Campus map preview unavailable. <a href="sources/byu parking.pdf">Open the BYU parking map PDF</a>.</p>
+          </object>
+        </div>
+
+        <div class="lot-strip" aria-label="Sample parking lots">
+          <button class="lot-card recommended" type="button" data-lot="56" data-fullness="some">
+            <span class="lot-number">Lot 56</span>
+            <span class="lot-status fullness-some">● Some spaces</span>
+            <span class="recommendation">Double outline: Recommended sample</span>
+          </button>
+          <button class="lot-card" type="button" data-lot="45" data-fullness="lots">
+            <span class="lot-number">Lot 45BCD</span>
+            <span class="lot-status fullness-lots">● Lots of spaces</span>
+            <span class="recommendation">Permit: sample only</span>
+          </button>
+          <button class="lot-card" type="button" data-lot="29" data-fullness="nearly">
+            <span class="lot-number">Lot 29</span>
+            <span class="lot-status fullness-nearly">● Nearly full</span>
+            <span class="recommendation">Permit: sample only</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="details-panel" aria-labelledby="details-heading">
+        <div class="details-header">
+          <div>
+            <p class="eyebrow">Selected lot</p>
+            <h2 id="details-heading">Lot 56 <span class="placeholder-label">Sample</span></h2>
+          </div>
+          <span id="selected-fullness" class="status-pill fullness-some">● Some spaces</span>
+        </div>
+
+        <dl class="details-list">
+          <div>
+            <dt>Permit area</dt>
+            <dd id="permit-detail">Not calculated</dd>
+          </div>
+          <div>
+            <dt>Walking distance</dt>
+            <dd>Placeholder</dd>
+          </div>
+          <div>
+            <dt>Walking time</dt>
+            <dd>Placeholder</dd>
+          </div>
+          <div>
+            <dt>Latest report</dt>
+            <dd id="report-detail">Sample: 2:30 PM today</dd>
+          </div>
+        </dl>
+
+        <div class="placeholder-notice">
+          <strong>Sample data</strong>
+          <p>Eligibility and Google Maps route details are not calculated in this stage.</p>
+        </div>
+
+        <div class="direction-actions" aria-label="Directions">
+          <button type="button" class="secondary-button" disabled>Directions to lot</button>
+          <button type="button" class="secondary-button" disabled>Walking to destination</button>
+        </div>
+
+        <fieldset class="report-control">
+          <legend>Report lot fullness</legend>
+          <p>Sample controls; submissions are not saved.</p>
+          <div class="report-options">
+            <label><input type="radio" name="fullness" value="lots" /> Lots of spaces</label>
+            <label><input type="radio" name="fullness" value="some" checked /> Some spaces</label>
+            <label><input type="radio" name="fullness" value="nearly" /> Nearly full</label>
+            <label><input type="radio" name="fullness" value="full" /> Full</label>
+          </div>
+          <button id="submit-report" type="button" class="primary-button">Submit sample report</button>
+        </fieldset>
+      </aside>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
