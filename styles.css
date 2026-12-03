@@ -376,8 +376,13 @@ body {
 }
 
 .lot-status,
+.report-time,
 .recommendation {
   font-size: 0.78rem;
+}
+
+.report-time {
+  color: var(--muted);
 }
 
 .recommendation {

@@ -288,6 +288,7 @@ function renderLotCards() {
     const report = getReport(lot);
     const route = routes.get(lot.number);
     const isRecommended = recommendedLot && lot.number === recommendedLot.number;
+    const reportTime = report ? document.createElement("span") : null;
     button.type = "button";
     button.className = `lot-card${isRecommended ? " recommended" : ""}${selectedLot?.number === lot.number ? " active" : ""}`;
     button.setAttribute("aria-pressed", String(selectedLot?.number === lot.number));
@@ -300,6 +301,11 @@ function renderLotCards() {
     const fullness = document.createElement("span");
     fullness.className = `lot-status${report ? ` fullness-${report.status}` : ""}`;
     fullness.textContent = fullnessText(report);
+
+    if (reportTime) {
+      reportTime.className = "report-time";
+      reportTime.textContent = `Last reported: ${formatReportTime(report.submittedAt)}`;
+    }
 
     const summary = document.createElement("span");
     summary.className = "recommendation";
@@ -315,7 +321,9 @@ function renderLotCards() {
       summary.textContent = lot.special.length ? lot.special.join(", ") : "Permit eligible";
     }
 
-    button.append(number, fullness, summary);
+    button.append(number, fullness);
+    if (reportTime) button.appendChild(reportTime);
+    button.appendChild(summary);
     button.addEventListener("click", () => selectLot(lot));
     lotStrip.appendChild(button);
   });
