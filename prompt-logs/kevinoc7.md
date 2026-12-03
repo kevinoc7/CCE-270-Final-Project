@@ -157,3 +157,24 @@
 
 **Implementation completion update for the Supabase selection response:** Added shared report reads/submissions with search-time refresh, Supabase table/RLS setup, and project configuration guidance.
 **Additional files changed in that response:** `script.js`, `index.html`, `Stages.md`, `spec.md`, `supabase-config.js`, `supabase-schema.sql`
+
+## 2026-12-03 14:08 (local time)
+**Prompt:**
+> open the app in a browser
+
+**Summary of response:** Opened HolySpot in the integrated browser and confirmed its parking search interface loaded.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:13 (local time)
+**Prompt:**
+> I can't seem to make reports on the lots or see reports other users have made on lots
+
+**Summary of response:** I found the Supabase project URL and publishable key are blank, so shared report reads and submissions cannot connect to a backend. I asked whether a project is available and requested the public configuration and schema setup status needed to enable reports.
+**Files changed:** `prompt-logs/kevinoc7.md`
+
+## 2026-12-03 14:14 (local time)
+**Prompt:**
+> project_status=need_setup, project_url=, publishable_key=, schema_status=Applied
+
+**Summary of response:** The user needs help creating/configuring a Supabase project and has no project URL or publishable key to connect the app. I will provide the setup steps and explain how to finish the configuration.
+**Files changed:** `prompt-logs/kevinoc7.md`

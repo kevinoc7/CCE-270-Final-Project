@@ -148,3 +148,27 @@
 
 **Summary of response:** Added the fullness-report submission time to reported lots in the search results. The browser check confirmed reported and unreported lots display correctly and that lot search without a destination remains unranked.
 **Files changed:** `script.js`, `styles.css`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:07 (local time)
+**Prompt:**
+> okay i just tried doing an option from the harold b lee library to lot 23 the directions to lot part worked but when i clicked on the walking to destination part it got me directions somwherre completly different on the other side of the country. Will you make sure that they get you directions to the same place? also if a input is vague like lot 23 that when it does the google map search it checks the byu campus for those locations instead of going other places
+
+**Summary of response:** Numbered-lot destinations now search for the specific BYU lot in Provo and reject results that do not verify the lot and city. In-app walking routes and Google Maps links use the same geocoded coordinates; browser-mocked checks confirmed Lot 23 behavior and the existing no-destination and distance/time displays.
+**Files changed:** `script.js`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:13 (local time)
+**Prompt:**
+> I got this error with the directions
+>
+> **Directions**Google Maps returned walking routes for 13 of 13 eligible lots. Results are ordered by Google's estimated walking duration; unavailable routes are not estimated.
+
+**Summary of response:** Confirmed the message indicates successful route lookups, not an error. Reworded it to state that routes are ready and direct users to select a lot to view its route and open directions; a browser-mocked check verified the updated message and lot-selection flow.
+**Files changed:** `script.js`, `prompt-logs/Kobemendenhall.md`
+
+## 2026-12-03 14:16 (local time)
+**Prompt:**
+> this is the error i got
+> **Directions**Google Maps is not enabled. Add a browser API key in Google Maps setup to request walking routes.
+
+**Summary of response:** Explained that this message means the app has not been enabled with a Google Maps browser API key, and described where to enter one and which APIs it needs. No application code changed.
+**Files changed:** `prompt-logs/Kobemendenhall.md`

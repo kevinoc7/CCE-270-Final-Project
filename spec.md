@@ -3,6 +3,12 @@
 ## Purpose
 HolySpot helps BYU Provo students and faculty find parking lots that match their permit, see the latest user-reported lot fullness, and compare walking routes to a destination. Users can open Google Maps directions to their selected lot and get Google Maps walking directions from that lot to their destination.
 
+## Users
+- BYU Provo students and faculty
+- They know their parking permit and desired destination.
+- They may provide their current location to get directions to a selected lot.
+- They need help identifying permit-compatible lots, understanding recent fullness reports, and comparing walks to their destination.
+
 ## Inputs
 - Parking permit type, selected from the categories shown on the supplied campus parking map.
 - Current location, entered by the user or shared through browser location permission.
@@ -14,6 +20,7 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 ## Calculations
 - Determine which lots match the user's parking permit using the campus parking map's lot and permit information.
 - If a destination is provided, request a walking route from each suggested lot to the destination using Google Maps walking directions. Use Google Maps' route distance and estimated walking duration; do not substitute straight-line distance or calculate a walking speed.
+- Resolve numbered parking-lot destinations within BYU Provo. Use the same resolved destination for in-app walking routes and Google Maps directions links.
 - Suggest permit-eligible lots ordered by estimated walking duration. Show the latest fullness report as information for the user, not as a guarantee that a space is available.
 - Use the user's current location as the origin for directions to the selected parking lot. Walking estimates to the destination start at the parking lot, not at the user's current location.
 - Show all lots when no destination is provided; do not rank them by walking duration.
@@ -28,36 +35,32 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 - Do not guess missing lot locations or ambiguous permit areas; disclose when a lot cannot be placed or its permit privileges cannot be determined from the source data.
 - Allow users to set current location and destination by dropping pins on the interactive map, or to set their current location by entering the lot they are at.
 
-## Look and feel
-The opening screen shows the BYU campus parking map, permit selector, current-location input, and optional destination search/pin control. Use the supplied map as the reference for lot locations, lot numbers, and permit categories. Show lot fullness separately from permit colors: green for Lots of spaces, yellow for Some spaces, orange for Nearly full, and red for Full. A recommended-lot outline must remain visually distinct from both.
-
-## Validation
-- Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
-- With no destination entered, show all lots and do not display a walking-time ranking.
-- After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
-- Verify lot pins do not depend on the selected permit, disappear for lots reported Full, and show lot type, permit privileges, and report status when selected. A lot with no report is labeled unknown, not available.
-- With Google Maps enabled, verify map clicks can set current location and destination independently; verify entering a lot number sets the current location.
-- Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
-
-## Out of scope
-Do not calculate routes or walking speed independently of Google Maps walking directions. Do not claim that a user-reported fullness status is a live or guaranteed count of available spaces. Users submit fullness reports themselves; automatic arrival detection is not required.
-
-## Users
-- BYU Provo students and faculty
-- They know their parking permit and desired destination.
-- They may provide their current location to get directions to a selected lot.
-- They need help identifying permit-compatible lots, understanding recent fullness reports, and comparing walks to their destination.
-
 ## Screens
 - The opening screen shows the campus parking map and asks for a permit type and current location. Destination entry is optional.
 - When a destination is entered, show suggested permit-compatible lots ordered by Google Maps walking duration. Without a destination, show all lots.
 - Selecting a lot shows its fullness report, walking route details when a destination is available, and directions links to Google Maps.
 - Provide a control for users to report a lot's fullness when they arrive.
 
+## Out of scope
+Do not calculate routes or walking speed independently of Google Maps walking directions. Do not claim that a user-reported fullness status is a live or guaranteed count of available spaces. Users submit fullness reports themselves; automatic arrival detection is not required.
+
+## Look and feel
+The opening screen shows the BYU campus parking map, permit selector, current-location input, and optional destination search/pin control. Use the supplied map as the reference for lot locations, lot numbers, and permit categories. Show lot fullness separately from permit colors: green for Lots of spaces, yellow for Some spaces, orange for Nearly full, and red for Full. A recommended-lot outline must remain visually distinct from both.
+
+## Validation
+- Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
+- Entering "Lot 23" as the destination resolves it to BYU in Provo, and the in-app route and Google Maps walking link use the same resolved location.
+- With no destination entered, show all lots and do not display a walking-time ranking.
+- After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
+- Verify lot pins do not depend on the selected permit, disappear for lots reported Full, and show lot type, permit privileges, and report status when selected. A lot with no report is labeled unknown, not available.
+- With Google Maps enabled, verify map clicks can set current location and destination independently; verify entering a lot number sets the current location.
+- Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
+
+
 ## Platform and structure
 - The platform will be a webapp
 
 ## Team workflow
-- Kevin: created the Git Hub Repo
-- Kobe:
-- Pieter:
+- Kevin: Create the GitHub repository and build phases 4-6.
+- Kobe: Build stages 1-3 and get the walking distance feature to work.
+- Pieter: Add sources for the AI to go off. Have AI create the work phases. Ensure the permit types and relationships are accurate.
