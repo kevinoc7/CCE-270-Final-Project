@@ -37,6 +37,7 @@ const mapArtwork = document.querySelector("#map-artwork");
 const mapHighlight = document.querySelector("#map-highlight");
 const mapSelectionStatus = document.querySelector("#map-selection-status");
 const routeStatus = document.querySelector("#route-status");
+const directDirections = document.querySelector("#direct-directions");
 const lotDirections = document.querySelector("#lot-directions");
 const walkingDirections = document.querySelector("#walking-directions");
 
@@ -222,7 +223,7 @@ function mapsDirectionsUrl(origin, destinationValue, travelMode) {
 
 function getDestinationSearch(destinationValue) {
   const lotMatch = destinationValue.match(
-    /^(?:(?:byu|brigham young university)\s+)?(?:parking\s+)?lot\s*#?\s*(\d+)$/i,
+    /^(?:(?:byu|brigham young university)\s+)?(?:parking\s+)?lot\s*#?\s*(\d+)(?:,\s*brigham young university,\s*provo,\s*(?:ut|utah))?$/i,
   );
   if (lotMatch) {
     return {
@@ -274,12 +275,6 @@ function resolveDestination(destinationValue) {
 }
 
 function updateDirectionsLinks() {
-  if (!selectedLot) {
-    setAnchor(lotDirections, null);
-    setAnchor(walkingDirections, null);
-    return;
-  }
-
   const destinationValue = destination.value.trim();
   let resolvedValue = null;
   if (resolvedDestination?.query === destinationValue) {
@@ -287,6 +282,17 @@ function updateDirectionsLinks() {
   } else if (!mapsReady()) {
     resolvedValue = getDestinationSearch(destinationValue).address;
   }
+  setAnchor(
+    directDirections,
+    mapsDirectionsUrl(currentLocation.value.trim(), resolvedValue, "walking"),
+  );
+
+  if (!selectedLot) {
+    setAnchor(lotDirections, null);
+    setAnchor(walkingDirections, null);
+    return;
+  }
+
   setAnchor(
     lotDirections,
     mapsDirectionsUrl(currentLocation.value.trim(), getLotOrigin(selectedLot)),
@@ -385,7 +391,17 @@ function renderLotCards() {
     button.append(number, fullness);
     if (reportTime) button.appendChild(reportTime);
     button.appendChild(summary);
-    button.addEventListener("click", () => selectLot(lot));
+    let locationFieldOnPointerDown = null;
+    button.addEventListener("pointerdown", () => {
+      const focused = document.activeElement;
+      locationFieldOnPointerDown = focused === currentLocation || focused === destination ? focused : null;
+    });
+    button.addEventListener("click", () => {
+      const focused = document.activeElement;
+      const locationField = locationFieldOnPointerDown ||
+        (focused === currentLocation || focused === destination ? focused : null);
+      selectLot(lot, locationField);
+    });
     lotStrip.appendChild(button);
   });
 }
@@ -399,8 +415,7 @@ function renderSelectedLot() {
     reportDetail.textContent = reportsAvailable ? "No report" : "Status unavailable";
     selectedFullness.className = "status-pill";
     selectedFullness.textContent = reportsAvailable ? "No report" : "Status unavailable";
-    setAnchor(lotDirections, null);
-    setAnchor(walkingDirections, null);
+    updateDirectionsLinks();
     if (directionsRenderer) directionsRenderer.set("directions", null);
     updateMapHighlight(null);
     return;
@@ -425,10 +440,19 @@ function renderSelectedLot() {
   }
 }
 
-function selectLot(lot) {
+function selectLot(lot, locationField = null) {
   selectedLot = lot;
+  if (locationField) {
+    locationField.value = getLotOrigin(lot);
+    if (locationField === currentLocation) {
+      locationStatus.textContent = `Lot ${getLotLabel(lot)} added as your starting location.`;
+    } else {
+      destinationStatus.textContent = `Lot ${getLotLabel(lot)} added as your destination.`;
+    }
+  }
   renderSelectedLot();
   renderLotCards();
+  if (locationField === destination) routeEligibleLots();
   lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
 }
 
@@ -590,7 +614,7 @@ async function routeEligibleLots() {
     return;
   }
   if (!mapsReady()) {
-    updateRouteStatus("Select a lot to open directions in Google Maps without an API key. Add a browser API key only for walking estimates and route ranking inside this app.");
+    updateRouteStatus("Open directions to your destination in Google Maps without an API key, or select a lot for lot-specific directions. Add a browser API key for walking estimates and route ranking inside this app.");
     renderLotCards();
     renderSelectedLot();
     return;

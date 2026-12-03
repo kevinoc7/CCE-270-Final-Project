@@ -247,3 +247,10 @@
 **Summary of response:** Used the confirmed GitHub username to create and maintain the required individual prompt log.
 **Files changed:** `prompt-logs/kobemendenhall.md`
 
+## 2026-12-03 14:32 (local time)
+**Prompt:**
+> okay looks good. will you make it so that the destination and lot option are aligned. if a user inputs something in the destination that overides the lot they pick. if the users curser is in either the destination and cuuent location and they click the lot auto populate that line with the lot they picked. for example if a user is in the current location spot and click on the lot 23 option, and then enter the harold b lee library in the destination then those should be the directions
+
+**Summary of response:** Added direct directions from the current-location field to the entered destination, and made lot clicks fill whichever location field was active. Kept the separate selected-lot directions and walking-route links, and updated the specification.
+**Files changed:** `script.js`, `index.html`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+

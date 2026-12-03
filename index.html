@@ -81,6 +81,7 @@
             </button>
           </div>
           <p id="destination-status" class="helper" role="status">Destination is optional. Open walking directions in Google Maps without an API key.</p>
+          <p class="helper">Click a lot while either location field is active to fill that field with the lot.</p>
           <details class="maps-settings">
             <summary>Google Maps setup</summary>
             <label for="maps-api-key">Google Maps browser API key</label>
@@ -156,10 +157,11 @@
 
         <div id="route-status" class="placeholder-notice" role="status">
           <strong>Directions</strong>
-          <p>Choose an eligible lot. Walking routes appear when a destination and Google Maps are available.</p>
+          <p>Enter a destination for direct Google Maps directions. Select an eligible lot for lot-specific routes and walking estimates.</p>
         </div>
 
         <div class="direction-actions" aria-label="Directions">
+          <a id="direct-directions" class="secondary-button disabled-link" aria-disabled="true">Current location to destination</a>
           <a id="lot-directions" class="secondary-button disabled-link" aria-disabled="true">Directions to lot</a>
           <a id="walking-directions" class="secondary-button disabled-link" aria-disabled="true">Walking to destination</a>
         </div>
