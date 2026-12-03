@@ -69,6 +69,22 @@
 **Summary of response:** Completed Stage 2 by adding source-backed lot records for numbered lots, mapped and ambiguous area statuses, permit-to-area mappings, Lot 56 address data, and special-stall/privilege rules including CFSL, motorcycle, visitor, EV, X, and housing privileges. Structure and app integration checks passed.
 **Files changed:** `lot-data.js`, `index.html`, `script.js`, `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 13:12 (local time)
+**Prompt:**
+> You have not yet marked the task as complete using the task_complete tool. If you were planning changes the user asked for, stop planning and start implementing. You aren't done until you have fully completed the task.
+
+> IMPORTANT: Do NOT call task_complete if:
+> - You have open questions or ambiguities - make good decisions and keep working
+> - You encountered an error - try to resolve it or find an alternative approach
+> - There are remaining steps - complete them first
+
+> If the user asked only for a review, analysis or recommendation and you have already delivered it, the task is complete: call task_complete now. A follow-up you offered or recommended is not part of the task, so do not start it.
+
+> Keep working autonomously until the task is truly finished, then call `task_complete`.
+
+**Summary of response:** I confirmed Stage 2 was fully implemented and published, and I added this completion reminder to the required prompt log. I will publish the log entry, then mark the task complete.
+**Files changed:** `prompt-logs/Kobemendenhall.md`
+
 ## 2026-12-01 14:43 (local time)
 **Prompt:**
 > commit and push changes
