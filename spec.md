@@ -34,6 +34,7 @@ The opening screen shows the BYU campus parking map, permit selector, current-lo
 - Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
 - Entering "Lot 23" as the destination resolves it to BYU in Provo, and the in-app route and Google Maps walking link use the same resolved location.
 - With the current-location field active, clicking Lot 23 fills it with BYU Lot 23. Entering the Harold B. Lee Library as the destination opens direct walking directions from Lot 23 to the library. Clicking a lot while the destination field is active fills that field instead.
+- Clicking the selected lot again clears the selection and its lot-specific details while keeping any entered current location and destination.
 - With no destination entered, show all lots and do not rank them by distance.
 - After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
 - Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
@@ -50,7 +51,7 @@ Do not calculate routes or walking speed independently of Google Maps walking di
 ## Screens
 - The opening screen shows the campus parking map and asks for a permit type and current location. Destination entry is optional.
 - When a destination is entered, show suggested permit-compatible lots ordered by Google Maps walking distance, shortest first. Without a destination, show all lots.
-- Selecting a lot shows its fullness report, walking route details when a destination is available, and directions links to Google Maps.
+- Selecting a lot shows its fullness report, walking route details when a destination is available, and directions links to Google Maps. Clicking that lot again clears the selection.
 - Provide a control for users to report a lot's fullness when they arrive.
 
 ## Platform and structure

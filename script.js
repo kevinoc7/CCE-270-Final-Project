@@ -441,6 +441,14 @@ function renderSelectedLot() {
 }
 
 function selectLot(lot, locationField = null) {
+  if (selectedLot?.number === lot.number) {
+    selectedLot = null;
+    renderSelectedLot();
+    renderLotCards();
+    lotStrip.querySelector(`[data-lot="${lot.number}"]`)?.focus();
+    return;
+  }
+
   selectedLot = lot;
   if (locationField) {
     locationField.value = getLotOrigin(lot);

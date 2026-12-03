@@ -254,3 +254,10 @@
 **Summary of response:** Added direct directions from the current-location field to the entered destination, and made lot clicks fill whichever location field was active. Kept the separate selected-lot directions and walking-route links, and updated the specification.
 **Files changed:** `script.js`, `index.html`, `spec.md`, `prompt-logs/Kobemendenhall.md`
 
+## 2026-12-03 14:36 (local time)
+**Prompt:**
+> make a change that if i click on a lot and i click a lot again it un selects that lot
+
+**Summary of response:** Made a second click on the selected lot clear its selection, details, map highlight, and lot-specific links while preserving entered location fields. Updated the specification and validated the interaction alongside its existing cases.
+**Files changed:** `script.js`, `spec.md`, `prompt-logs/Kobemendenhall.md`
+
