@@ -54,6 +54,7 @@ let mapMarkerRequest = 0;
 let pinDropEnabled = false;
 let routeRequestId = 0;
 let reportRequestId = 0;
+let resolvedDestination = null;
 
 if (parkingDate) {
   const now = new Date();
@@ -219,6 +220,59 @@ function mapsDirectionsUrl(origin, destinationValue, travelMode) {
   return url.toString();
 }
 
+function getDestinationSearch(destinationValue) {
+  const lotMatch = destinationValue.match(
+    /^(?:(?:byu|brigham young university)\s+)?(?:parking\s+)?lot\s*#?\s*(\d+)$/i,
+  );
+  if (lotMatch) {
+    return {
+      address: `Parking Lot ${lotMatch[1]}, Brigham Young University, Provo, Utah`,
+      isCampusLot: true,
+      lotNumber: lotMatch[1],
+    };
+  }
+  return { address: destinationValue, isCampusLot: false };
+}
+
+function resolveDestination(destinationValue) {
+  const search = getDestinationSearch(destinationValue);
+  return new Promise((resolve, reject) => {
+    try {
+      geocoder.geocode(
+        {
+          address: search.address,
+          ...(search.isCampusLot ? { region: "us" } : {}),
+        },
+        (results, status) => {
+          const isProvoUtah = (candidate) =>
+            /\bprovo\b/i.test(candidate.formatted_address || "") &&
+            /\b(?:ut|utah)\b/i.test(candidate.formatted_address || "");
+          const result = search.isCampusLot
+            ? results?.find((candidate) => {
+                const isNumberedLot = new RegExp(
+                  `\\blot\\s*#?\\s*${search.lotNumber}\\b`,
+                  "i",
+                ).test(candidate.formatted_address || "");
+                return isNumberedLot && isProvoUtah(candidate);
+              })
+            : results?.[0];
+          const location = result?.geometry?.location;
+          if (status !== "OK" || !location) {
+            const message = search.isCampusLot
+              ? `Google Maps could not verify BYU Lot ${search.lotNumber} in Provo, Utah. Use a street address or drop a destination pin instead.`
+              : `Google Maps could not resolve “${destinationValue}”. Check the destination and try again.`;
+            reject(new Error(message));
+            return;
+          }
+          resolve({ location, urlValue: location.toUrlValue(8) });
+        },
+      );
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
 function updateDirectionsLinks() {
   if (!selectedLot) {
     setAnchor(lotDirections, null);
@@ -226,13 +280,20 @@ function updateDirectionsLinks() {
     return;
   }
 
+  const destinationValue = destination.value.trim();
+  let resolvedValue = null;
+  if (resolvedDestination?.query === destinationValue) {
+    resolvedValue = resolvedDestination.urlValue;
+  } else if (!mapsReady()) {
+    resolvedValue = getDestinationSearch(destinationValue).address;
+  }
   setAnchor(
     lotDirections,
     mapsDirectionsUrl(currentLocation.value.trim(), getLotOrigin(selectedLot)),
   );
   setAnchor(
     walkingDirections,
-    mapsDirectionsUrl(getLotOrigin(selectedLot), destination.value.trim(), "walking"),
+    mapsDirectionsUrl(getLotOrigin(selectedLot), resolvedValue, "walking"),
   );
 }
 
@@ -418,7 +479,7 @@ function updateMapHighlight(lot) {
 }
 
 function mapsReady() {
-  return Boolean(window.google?.maps && directionsService);
+  return Boolean(window.google?.maps && directionsService && geocoder);
 }
 
 function updateRouteStatus(message) {
@@ -471,13 +532,13 @@ async function renderEligibility() {
   routeEligibleLots();
 }
 
-function getWalkingRoute(lot, destinationValue) {
+function getWalkingRoute(lot, destinationLocation) {
   return new Promise((resolve) => {
     try {
       directionsService.route(
         {
           origin: getLotOrigin(lot),
-          destination: destinationValue,
+          destination: destinationLocation,
           travelMode: window.google.maps.TravelMode.WALKING,
         },
         (directions, status) => {
@@ -514,6 +575,8 @@ async function routeEligibleLots() {
   const destinationValue = destination.value.trim();
   const requestId = ++routeRequestId;
   routes = new Map();
+  resolvedDestination = null;
+  updateDirectionsLinks();
   if (directionsRenderer) directionsRenderer.set("directions", null);
 
   if (!destinationValue) {
@@ -533,10 +596,31 @@ async function routeEligibleLots() {
     return;
   }
 
-  updateRouteStatus("Requesting Google Maps walking directions for eligible lots…");
+  updateRouteStatus("Resolving destination and requesting Google Maps walking directions…");
   renderLotCards();
+  let destinationResult;
+  try {
+    destinationResult = await resolveDestination(destinationValue);
+  } catch (error) {
+    if (requestId !== routeRequestId) return;
+    const message = error instanceof Error
+      ? error.message
+      : "Google Maps could not resolve this destination.";
+    routes = new Map(eligibleLots.map((lot) => [lot.number, { error: message }]));
+    renderLotCards();
+    renderSelectedLot();
+    updateRouteStatus(message);
+    return;
+  }
+  if (requestId !== routeRequestId) return;
+
+  resolvedDestination = {
+    query: destinationValue,
+    urlValue: destinationResult.urlValue,
+  };
+  updateDirectionsLinks();
   const results = await Promise.all(
-    eligibleLots.map(async (lot) => [lot.number, await getWalkingRoute(lot, destinationValue)]),
+    eligibleLots.map(async (lot) => [lot.number, await getWalkingRoute(lot, destinationResult.location)]),
   );
   if (requestId !== routeRequestId) return;
 
@@ -553,8 +637,14 @@ async function routeEligibleLots() {
 
 function initializeGoogleMaps() {
   const mapsApi = window.google?.maps;
-  if (!mapsApi?.DirectionsService || !mapsApi?.DirectionsRenderer || !mapsApi?.Map) {
-    destinationStatus.textContent = "Google Maps loaded without the required map and directions services. Check the API key and enabled services.";
+  if (
+    !mapsApi?.DirectionsService ||
+    !mapsApi?.DirectionsRenderer ||
+    !mapsApi?.Map ||
+    !mapsApi?.Geocoder
+  ) {
+    destinationStatus.textContent =
+      "Google Maps loaded without the required map, directions, and geocoding services. Check the API key and enabled services.";
     return;
   }
 
@@ -666,6 +756,7 @@ destination.addEventListener("change", () => {
   if (eligibleLots.length) routeEligibleLots();
   updateDirectionsLinks();
 });
+destination.addEventListener("input", updateDirectionsLinks);
 currentLocation.addEventListener("input", updateDirectionsLinks);
 
 useLocation.addEventListener("click", () => {

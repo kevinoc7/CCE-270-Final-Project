@@ -13,6 +13,7 @@ HolySpot helps BYU Provo students and faculty find parking lots that match their
 ## Calculations
 - Determine which lots match the user's parking permit using the campus parking map's lot and permit information.
 - If a destination is provided, request a walking route from each suggested lot to the destination using Google Maps walking directions. Use Google Maps' route distance and estimated walking duration; do not substitute straight-line distance or calculate a walking speed.
+- Resolve numbered parking-lot destinations within BYU Provo. Use the same resolved destination for in-app walking routes and Google Maps directions links.
 - Suggest permit-eligible lots ordered by estimated walking duration. Show the latest fullness report as information for the user, not as a guarantee that a space is available.
 - Use the user's current location as the origin for directions to the selected parking lot. Walking estimates to the destination start at the parking lot, not at the user's current location.
 - Show all lots when no destination is provided; do not rank them by walking duration.
@@ -29,6 +30,7 @@ The opening screen shows the BYU campus parking map, permit selector, current-lo
 
 ## Validation
 - Reference route: Lot 56 at 250 E 800 N, Provo, UT 84604 to the Harold B. Lee Library (HBLL), 2060 Lee Lane, Provo, UT 84602. Google Maps walking directions are expected to report about 1/2 mile and 12 minutes; display the returned Google Maps distance and duration with units.
+- Entering "Lot 23" as the destination resolves it to BYU in Provo, and the in-app route and Google Maps walking link use the same resolved location.
 - With no destination entered, show all lots and do not display a walking-time ranking.
 - After a fullness report is submitted for a lot, show that selected status and its submission time for that lot. Lots without reports show "No report."
 - Verify a report submitted in one browser is shown after searching from another browser, and that backend errors do not appear as "No report."
