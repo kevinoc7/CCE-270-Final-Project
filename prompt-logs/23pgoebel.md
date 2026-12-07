@@ -263,3 +263,10 @@
 
 **Summary of response:** The branch had ten unseen upstream commits and conflicts in `index.html` and `spec.md`; I resolved those and am completing the pending commit and push.
 **Files changed:** `prompt-logs/23pgoebel.md`
+
+## 2026-12-07 12:03 (local time)
+**Prompt:**
+> add a readme.md file that explains what packages are needed and how to run the app. Include a description of what the app uses and screen shots of how to use the app
+
+**Summary of response:** Added setup and usage documentation describing the app's dependencies and integrations, plus screenshots showing eligible lots and selected-lot details. Verified the local app and permit-selection flow.
+**Files changed:** `readme.md`, `screenshots/02-eligible-lots.png`, `screenshots/03-lot-details.png`, `prompt-logs/23pgoebel.md`
